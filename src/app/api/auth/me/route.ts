@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import { verifySignedToken } from "@/lib/auth-token";
 
 export async function GET() {
   try {
@@ -10,7 +11,7 @@ export async function GET() {
       return NextResponse.json({ user: null });
     }
 
-    const user = JSON.parse(userCookie.value);
+    const user = await verifySignedToken(userCookie.value);
     return NextResponse.json({ user });
   } catch {
     return NextResponse.json({ user: null });

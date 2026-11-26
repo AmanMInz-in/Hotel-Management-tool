@@ -10,9 +10,9 @@ export type ItemStatus = "PENDING" | "PREPARING" | "READY_TO_SERVE" | "SERVED" |
 
 export type DiscountType = "NONE" | "FLAT" | "PERCENTAGE";
 
-export type PaymentStatus = "PENDING" | "PAID" | "REFUNDED";
+export type PaymentStatus = "PENDING" | "PAID" | "REFUNDED" | "PENDING_UDHARI";
 
-export type PaymentMode = "CASH" | "UPI" | "CARD";
+export type PaymentMode = "CASH" | "UPI" | "CARD" | "UDHARI";
 
 export interface UserDTO {
   id: string;
@@ -90,6 +90,8 @@ export interface OrderDTO {
   waiterName?: string;
   status: OrderStatus;
   orderType: OrderType;
+  customerName?: string | null;
+  customerPhone?: string | null;
   subtotal: number;
   taxTotal: number;
   discountTotal: number;
@@ -105,6 +107,9 @@ export interface BillDTO {
   orderId: string;
   tableId?: string | null;
   tableNumber?: string;
+  customerName?: string | null;
+  customerPhone?: string | null;
+  isUdhari?: boolean;
   subtotal: number;
   discountType: DiscountType;
   discountValue: number;
@@ -116,5 +121,6 @@ export interface BillDTO {
   roundOff: number;
   grandTotal: number;
   paymentStatus: PaymentStatus;
+  paymentMode?: PaymentMode;
   createdAt: string;
 }

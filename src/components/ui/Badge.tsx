@@ -19,13 +19,13 @@ export const Badge: React.FC<BadgeProps> = ({
   };
 
   const variantStyles = {
-    available: "bg-emerald-950/60 text-emerald-400 border border-emerald-500/30",
-    occupied: "bg-amber-950/60 text-amber-400 border border-amber-500/30",
-    bill: "bg-rose-950/60 text-rose-400 border border-rose-500/30",
-    cleaning: "bg-sky-950/60 text-sky-400 border border-sky-500/30",
-    danger: "bg-rose-950/70 text-rose-400 border border-rose-500/30",
-    neutral: "bg-[#181B20] text-slate-300 border border-[#262A33]",
-    addon: "bg-amber-500/20 text-amber-300 border border-amber-500/40 font-bold",
+    available: "bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold",
+    occupied: "bg-amber-50 text-amber-800 border border-amber-200 font-bold",
+    bill: "bg-rose-50 text-rose-800 border border-rose-200 font-bold",
+    cleaning: "bg-sky-50 text-sky-800 border border-sky-200 font-bold",
+    danger: "bg-rose-50 text-rose-700 border border-rose-200 font-bold",
+    neutral: "bg-slate-100 text-slate-700 border border-slate-200 font-bold",
+    addon: "bg-amber-100 text-amber-900 border border-amber-300 font-black",
   };
 
   return (

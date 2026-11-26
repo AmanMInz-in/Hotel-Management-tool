@@ -11,6 +11,5 @@ export const db =
     log: process.env.NODE_ENV === "development" ? ["warn", "error"] : ["error"],
   });
 
-if (process.env.NODE_ENV !== "production") {
-  global.prisma = db;
-}
+// Always maintain singleton across requests and hot-reloads to prevent connection exhaustion
+global.prisma = db;

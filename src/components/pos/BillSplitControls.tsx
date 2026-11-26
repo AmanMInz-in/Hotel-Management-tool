@@ -20,20 +20,20 @@ export const BillSplitControls: React.FC<BillSplitControlsProps> = ({
   const perPerson = Math.ceil(grandTotal / Math.max(1, splitCount));
 
   return (
-    <div className="bg-[#0F1115] p-3.5 rounded-xl border border-[#262A33] space-y-2.5">
+    <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2.5">
       <div className="flex items-center justify-between">
-        <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center">
+        <label className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center">
           <Split className="w-3.5 h-3.5 mr-1.5 text-amber-500" strokeWidth={1.75} />
           Bill Splitting
         </label>
-        <div className="flex bg-[#181B20] p-0.5 rounded-lg border border-[#262A33] text-xs">
+        <div className="flex bg-white p-0.5 rounded-lg border border-slate-200 text-xs shadow-xs">
           <button
             type="button"
             onClick={() => setSplitMode("equal")}
             className={`px-3 py-1.5 rounded-md font-semibold transition-all ${
               splitMode === "equal"
-                ? "bg-[#262A33] text-amber-400"
-                : "text-slate-400 hover:text-slate-200"
+                ? "bg-amber-50 text-amber-800 font-bold"
+                : "text-slate-500 hover:text-slate-800"
             }`}
           >
             <Users className="w-3 h-3 inline mr-1" strokeWidth={1.75} />
@@ -44,8 +44,8 @@ export const BillSplitControls: React.FC<BillSplitControlsProps> = ({
             onClick={() => setSplitMode("item_wise")}
             className={`px-3 py-1.5 rounded-md font-semibold transition-all ${
               splitMode === "item_wise"
-                ? "bg-[#262A33] text-amber-400"
-                : "text-slate-400 hover:text-slate-200"
+                ? "bg-amber-50 text-amber-800 font-bold"
+                : "text-slate-500 hover:text-slate-800"
             }`}
           >
             <ListFilter className="w-3 h-3 inline mr-1" strokeWidth={1.75} />
@@ -65,8 +65,8 @@ export const BillSplitControls: React.FC<BillSplitControlsProps> = ({
                 onClick={() => onSplitCountChange(count)}
                 className={`w-10 h-10 rounded-lg font-mono font-bold text-xs transition-all tabular-nums ${
                   splitCount === count
-                    ? "bg-amber-500 text-[#0F1115] shadow-sm font-black"
-                    : "bg-[#181B20] text-slate-300 hover:text-white border border-[#262A33]"
+                    ? "bg-amber-500 text-slate-950 shadow-sm font-black"
+                    : "bg-white text-slate-700 hover:bg-slate-100 border border-slate-200 shadow-xs"
                 }`}
               >
                 {count}P
@@ -74,18 +74,18 @@ export const BillSplitControls: React.FC<BillSplitControlsProps> = ({
             ))}
           </div>
           <div className="text-right shrink-0">
-            <span id="split-summary-diners" className="text-xs font-semibold text-slate-400 block">
+            <span id="split-summary-diners" className="text-xs font-semibold text-slate-500 block">
               {splitCount} {splitCount === 1 ? "Diner" : "Diners"}
             </span>
-            <span id="split-summary-amount" className="text-sm font-mono font-bold text-amber-400 tabular-nums">
+            <span id="split-summary-amount" className="text-sm font-mono font-bold text-amber-600 tabular-nums">
               {formatCurrency(perPerson)} /ea
             </span>
           </div>
         </div>
       ) : (
-        <div className="p-3 bg-[#181B20] rounded-lg border border-[#262A33] text-xs text-slate-300">
-          <p className="font-semibold text-slate-200">Item-wise Split Mode Active</p>
-          <p className="text-xs text-slate-400 mt-0.5">
+        <div className="p-3 bg-white rounded-lg border border-slate-200 text-xs text-slate-700 shadow-xs">
+          <p className="font-semibold text-slate-800">Item-wise Split Mode Active</p>
+          <p className="text-xs text-slate-500 mt-0.5">
             Diners settle item-by-item at terminal or scan table QR to pay individual shares.
           </p>
         </div>

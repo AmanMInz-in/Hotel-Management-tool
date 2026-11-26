@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { CheckCircle2, QrCode } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { formatCurrency } from "@/lib/utils";
@@ -24,6 +24,10 @@ interface BillPreviewModalProps {
     paymentMode: PaymentMode;
     cashTendered?: number;
     referenceNumber?: string;
+    customerName?: string;
+    customerPhone?: string;
+    partialPaidAmount?: number;
+    partialPaymentMode?: "CASH" | "UPI" | "CARD";
   }) => Promise<void>;
 }
 
@@ -39,6 +43,10 @@ export const BillPreviewModal: React.FC<BillPreviewModalProps> = ({
   const [discountValue, setDiscountValue] = useState<number>(0);
   const [paymentMode, setPaymentMode] = useState<PaymentMode>("CASH");
   const [cashTendered, setCashTendered] = useState<string>("");
+  const [customerName, setCustomerName] = useState<string>("");
+  const [customerPhone, setCustomerPhone] = useState<string>("");
+  const [partialPaidAmount, setPartialPaidAmount] = useState<string>("");
+  const [partialPaymentMode, setPartialPaymentMode] = useState<"CASH" | "UPI" | "CARD">("CASH");
   const [splitCount, setSplitCount] = useState<number>(1);
   const [loading, setLoading] = useState(false);
 
@@ -50,8 +58,13 @@ export const BillPreviewModal: React.FC<BillPreviewModalProps> = ({
   });
 
   const tenderedNum = parseFloat(cashTendered) || 0;
+  const partialNum = parseFloat(partialPaidAmount) || 0;
 
   const handleSettle = async () => {
+    if (paymentMode === "UDHARI" && !customerName.trim()) {
+      alert("Please enter Customer Name for Udhari settlement");
+      return;
+    }
     setLoading(true);
     try {
       await onSettle({
@@ -60,6 +73,10 @@ export const BillPreviewModal: React.FC<BillPreviewModalProps> = ({
         discountValue,
         paymentMode,
         cashTendered: paymentMode === "CASH" ? tenderedNum : undefined,
+        customerName: customerName.trim() || undefined,
+        customerPhone: customerPhone.trim() || undefined,
+        partialPaidAmount: paymentMode === "UDHARI" && partialNum > 0 ? partialNum : undefined,
+        partialPaymentMode: paymentMode === "UDHARI" && partialNum > 0 ? partialPaymentMode : undefined,
       });
       onClose();
     } finally {
@@ -82,8 +99,8 @@ export const BillPreviewModal: React.FC<BillPreviewModalProps> = ({
         />
 
         {/* Discount Selection */}
-        <div className="p-3 bg-[#0F1115] rounded-xl border border-[#262A33] flex items-center justify-between gap-3">
-          <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+        <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between gap-3">
+          <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
             Admin Discount
           </label>
           <div className="flex items-center space-x-2">
@@ -91,7 +108,7 @@ export const BillPreviewModal: React.FC<BillPreviewModalProps> = ({
               id="discount-type-select"
               value={discountType}
               onChange={(e) => setDiscountType(e.target.value as DiscountType)}
-              className="bg-[#181B20] border border-[#262A33] text-xs text-slate-200 rounded-lg px-3 py-2 min-h-[40px] focus:outline-none focus:border-amber-500"
+              className="bg-white border border-slate-300 text-xs text-slate-800 rounded-lg px-3 py-2 min-h-[40px] focus:outline-none focus:border-amber-500 shadow-xs"
             >
               <option value="NONE">No Discount</option>
               <option value="FLAT">Flat ₹ Discount</option>
@@ -104,7 +121,7 @@ export const BillPreviewModal: React.FC<BillPreviewModalProps> = ({
                 value={discountValue || ""}
                 onChange={(e) => setDiscountValue(parseFloat(e.target.value) || 0)}
                 placeholder="Value"
-                className="w-24 bg-[#181B20] border border-[#262A33] text-xs text-slate-100 px-3 py-2 rounded-lg min-h-[40px] font-mono tabular-nums focus:outline-none focus:border-amber-500"
+                className="w-24 bg-white border border-slate-300 text-xs text-slate-900 px-3 py-2 rounded-lg min-h-[40px] font-mono tabular-nums focus:outline-none focus:border-amber-500 shadow-xs"
               />
             )}
           </div>
@@ -123,10 +140,18 @@ export const BillPreviewModal: React.FC<BillPreviewModalProps> = ({
           onPaymentModeChange={setPaymentMode}
           cashTendered={cashTendered}
           onCashTenderedChange={setCashTendered}
+          customerName={customerName}
+          onCustomerNameChange={setCustomerName}
+          customerPhone={customerPhone}
+          onCustomerPhoneChange={setCustomerPhone}
+          partialPaidAmount={partialPaidAmount}
+          onPartialPaidAmountChange={setPartialPaidAmount}
+          partialPaymentMode={partialPaymentMode}
+          onPartialPaymentModeChange={setPartialPaymentMode}
           grandTotal={billTotals.grandTotal}
         />
 
-        <div className="pt-2 sticky bottom-0 bg-[#181B20] pb-1">
+        <div className="pt-2 sticky bottom-0 bg-white border-t border-slate-100 pb-1">
           <Button
             id="settle-and-reset-btn"
             variant="primary"

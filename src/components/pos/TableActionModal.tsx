@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { PlusCircle, ArrowRightLeft, GitMerge, Receipt, CheckCircle, ArrowRight } from "lucide-react";
+import { PlusCircle, ArrowRightLeft, GitMerge, Receipt, CheckCircle, ArrowRight, XCircle } from "lucide-react";
 import { RestaurantTableDTO } from "@/types";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
@@ -17,6 +17,7 @@ interface TableActionModalProps {
   onRequestBill: (tableId: string) => void;
   onStartSettlement: () => void;
   onReleaseCleaning: (tableId: string) => void;
+  onCancelOrder?: (orderId: string, tableNumber: string) => void;
 }
 
 export const TableActionModal: React.FC<TableActionModalProps> = ({
@@ -29,6 +30,7 @@ export const TableActionModal: React.FC<TableActionModalProps> = ({
   onRequestBill,
   onStartSettlement,
   onReleaseCleaning,
+  onCancelOrder,
 }) => {
   if (!table) return null;
 
@@ -41,14 +43,14 @@ export const TableActionModal: React.FC<TableActionModalProps> = ({
     >
       <div className="space-y-3.5">
         {table.activeOrder ? (
-          <div className="p-3.5 bg-[#0F1115] border border-[#262A33] rounded-xl flex items-center justify-between text-sm">
+          <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between text-sm">
             <div>
-              <span className="text-slate-400 block text-xs">Active Session</span>
-              <span className="text-sm font-bold text-slate-200 tabular-nums">
+              <span className="text-slate-500 block text-xs">Active Session</span>
+              <span className="text-sm font-bold text-slate-800 tabular-nums">
                 {table.activeOrder.items?.length || 0} items ordered
               </span>
             </div>
-            <span className="text-lg font-bold text-emerald-400 font-mono tabular-nums">
+            <span className="text-lg font-bold text-emerald-600 font-mono tabular-nums">
               {formatCurrency(table.activeOrder.subtotal)}
             </span>
           </div>
@@ -117,6 +119,22 @@ export const TableActionModal: React.FC<TableActionModalProps> = ({
                 </div>
                 <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
               </Button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (table.activeOrderId && onCancelOrder) {
+                    onCancelOrder(table.activeOrderId, table.tableNumber);
+                  }
+                }}
+                className="w-full flex items-center justify-between p-3 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs transition-colors min-h-[44px]"
+              >
+                <div className="flex items-center">
+                  <XCircle className="w-4 h-4 mr-2 text-rose-600" strokeWidth={1.75} />
+                  <span>Cancel Active Order</span>
+                </div>
+                <ArrowRight className="w-4 h-4 text-rose-400" strokeWidth={1.75} />
+              </button>
             </>
           )}
 

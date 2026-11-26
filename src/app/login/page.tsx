@@ -55,9 +55,9 @@ export default function LoginPage() {
         {/* Terminal Header */}
         <div className="text-center space-y-1">
           <span className="text-[11px] font-bold tracking-widest uppercase text-amber-500/90">
-            Hospitality Management System
+            Touch POS &amp; Kitchen Management System
           </span>
-          <h1 className="text-2xl font-black text-slate-100 tracking-tight">The Grand Bistro</h1>
+          <h1 className="text-2xl font-black text-slate-100 tracking-tight">Fast N Fresh Cafe</h1>
           <p className="text-xs text-slate-400">Staff Terminal Sign-In</p>
         </div>
 
@@ -140,12 +140,15 @@ export default function LoginPage() {
             className="space-y-4"
           >
             <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">Email</label>
+              <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">
+                Login ID or Email
+              </label>
               <input
-                type="email"
+                id="login-id-input"
+                type="text"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@restaurant.com"
+                placeholder="e.g. waiter1 or admin@restaurant.com"
                 required
                 className="w-full px-4 py-3 bg-[#0F1115] border border-[#262A33] rounded-xl text-white text-sm focus:outline-none focus:border-amber-500/60 min-h-[48px]"
               />

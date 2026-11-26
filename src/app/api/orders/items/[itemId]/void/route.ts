@@ -2,12 +2,22 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSocketIO } from "@/server/socketServer";
 import { SOCKET_ROOMS, SOCKET_EVENTS } from "@/server/events";
+import { checkRateLimit, resetRateLimit } from "@/lib/rate-limiter";
 
 export async function POST(
   req: Request,
   { params }: { params: { itemId: string } }
 ) {
   try {
+    const ip = req.headers.get("x-forwarded-for") || "local_client";
+    const rateCheck = checkRateLimit(`void_pin:${ip}`, 5, 5 * 60 * 1000);
+    if (!rateCheck.allowed) {
+      return NextResponse.json(
+        { error: `Too many failed PIN attempts. Locked out for ${rateCheck.retryAfterSeconds}s.` },
+        { status: 429 }
+      );
+    }
+
     const itemId = params.itemId;
     const { pin, reason } = await req.json();
 
@@ -51,6 +61,9 @@ export async function POST(
       if (!authorizingAdmin && pin !== masterPin) {
         return NextResponse.json({ error: "Invalid Admin Void PIN" }, { status: 403 });
       }
+
+      // Valid PIN entered: reset failure counter
+      resetRateLimit(`void_pin:${ip}`);
 
       if (!authorizingAdmin) {
         authorizingAdmin = await db.user.findFirst({ where: { role: "ADMIN" } });

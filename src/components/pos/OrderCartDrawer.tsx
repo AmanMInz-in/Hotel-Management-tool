@@ -36,19 +36,19 @@ export const OrderCartDrawer: React.FC<OrderCartDrawerProps> = ({
   const subtotal = getSubtotal();
 
   return (
-    <div className="flex flex-col h-full bg-[#181B20] border-l border-[#262A33] p-4">
+    <div className="flex flex-col h-full bg-white border-l border-slate-200 p-4">
       {/* Header */}
-      <div className="flex items-center justify-between pb-3 border-b border-[#262A33]">
+      <div className="flex items-center justify-between pb-3 border-b border-slate-200">
         <div>
           <div className="flex items-center space-x-2">
-            <h2 className="text-lg font-bold text-slate-100 tabular-nums">Table {tableNumber}</h2>
+            <h2 className="text-lg font-bold text-slate-900 tabular-nums">Table {tableNumber}</h2>
             {isAddon ? (
-              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/40">
+              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">
                 Round {activeRound}
               </span>
             ) : null}
           </div>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-slate-500">
             {items.length} {items.length === 1 ? "dish" : "dishes"} in order
           </p>
         </div>
@@ -56,7 +56,7 @@ export const OrderCartDrawer: React.FC<OrderCartDrawerProps> = ({
         {items.length > 0 ? (
           <button
             onClick={clearCart}
-            className="text-xs text-rose-400 hover:text-rose-300 font-semibold px-2 py-1 transition-colors"
+            className="text-xs text-rose-600 hover:text-rose-700 font-semibold px-2 py-1 transition-colors"
           >
             Clear All
           </button>
@@ -66,10 +66,10 @@ export const OrderCartDrawer: React.FC<OrderCartDrawerProps> = ({
       {/* Cart Item List */}
       <div className="flex-1 overflow-y-auto py-3 space-y-2">
         {items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-48 text-center text-slate-500 space-y-2">
-            <ShoppingBag className="w-9 h-9 text-slate-600" strokeWidth={1.75} />
-            <p className="text-sm font-semibold text-slate-400">Cart is empty</p>
-            <p className="text-xs text-slate-500">Tap dishes from the floor menu</p>
+          <div className="flex flex-col items-center justify-center h-48 text-center text-slate-400 space-y-2">
+            <ShoppingBag className="w-9 h-9 text-slate-300" strokeWidth={1.75} />
+            <p className="text-sm font-semibold text-slate-600">Cart is empty</p>
+            <p className="text-xs text-slate-400">Tap dishes from the floor menu</p>
           </div>
         ) : (
           items.map((item) => (
@@ -85,10 +85,10 @@ export const OrderCartDrawer: React.FC<OrderCartDrawerProps> = ({
       </div>
 
       {/* Cart Footer */}
-      <div className="pt-3 border-t border-[#262A33] space-y-3">
+      <div className="pt-3 border-t border-slate-200 space-y-3">
         {items.length > 0 && (
           <div className="space-y-1">
-            <div className="flex items-center space-x-1.5 text-xs text-slate-400">
+            <div className="flex items-center space-x-1.5 text-xs text-slate-600">
               <FileText className="w-3.5 h-3.5 text-slate-500" strokeWidth={1.75} />
               <span>Ticket Kitchen Note:</span>
             </div>
@@ -97,7 +97,7 @@ export const OrderCartDrawer: React.FC<OrderCartDrawerProps> = ({
               value={orderNotes}
               onChange={(e) => setOrderNotes(e.target.value)}
               placeholder="e.g. Rush order, serve starters first..."
-              className="w-full px-3 py-2 bg-[#0F1115] border border-[#262A33] rounded-lg text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-amber-500/60 min-h-[38px]"
+              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-amber-500 min-h-[38px]"
             />
           </div>
         )}

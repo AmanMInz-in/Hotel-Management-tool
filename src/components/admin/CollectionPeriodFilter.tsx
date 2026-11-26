@@ -27,9 +27,9 @@ export const CollectionPeriodFilter: React.FC<CollectionPeriodFilterProps> = ({
   ];
 
   return (
-    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3 bg-[#181B20] border border-[#262A33] rounded-2xl">
+    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3 bg-white border border-slate-200 rounded-2xl shadow-sm">
       <div className="flex items-center space-x-1.5 overflow-x-auto pb-1 sm:pb-0">
-        <div className="hidden sm:flex items-center text-xs font-semibold text-slate-400 mr-2 pl-1">
+        <div className="hidden sm:flex items-center text-xs font-semibold text-slate-500 mr-2 pl-1">
           <Calendar className="w-4 h-4 mr-1.5 text-amber-500" strokeWidth={1.75} />
           <span>Period:</span>
         </div>
@@ -43,8 +43,8 @@ export const CollectionPeriodFilter: React.FC<CollectionPeriodFilterProps> = ({
               onClick={() => onSelectPeriod(p.id)}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all min-h-[44px] flex items-center space-x-1.5 shrink-0 ${
                 isActive
-                  ? "bg-amber-500 text-[#0F1115] shadow-sm font-black"
-                  : "bg-[#0F1115] text-slate-300 hover:text-white border border-[#262A33] hover:border-slate-600"
+                  ? "bg-amber-500 text-slate-950 shadow-sm font-black"
+                  : "bg-slate-50 text-slate-600 hover:text-slate-900 border border-slate-200 hover:border-slate-300"
               }`}
             >
               <span>{p.label}</span>

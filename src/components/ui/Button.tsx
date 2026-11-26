@@ -28,12 +28,12 @@ export const Button: React.FC<ButtonProps> = ({
 
   const variantStyles = {
     primary: "bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-slate-950 shadow-sm",
-    secondary: "bg-[#181B20] hover:bg-[#22262E] active:bg-[#262A33] text-slate-200 border border-[#262A33]",
+    secondary: "bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-800 border border-slate-200",
     success: "bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white shadow-sm",
     warning: "bg-amber-600 hover:bg-amber-500 active:bg-amber-700 text-white shadow-sm",
     danger: "bg-rose-600 hover:bg-rose-500 active:bg-rose-700 text-white shadow-sm",
-    outline: "border border-[#262A33] hover:border-slate-600 text-slate-300 bg-transparent hover:bg-[#181B20]",
-    ghost: "bg-transparent hover:bg-[#181B20] text-slate-400 hover:text-white",
+    outline: "border border-slate-300 hover:border-slate-400 text-slate-700 bg-white hover:bg-slate-50",
+    ghost: "bg-transparent hover:bg-slate-100 text-slate-600 hover:text-slate-900",
   };
 
   return (

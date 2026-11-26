@@ -21,7 +21,7 @@ export const CategoryNav: React.FC<CategoryNavProps> = ({
         className={`px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors min-h-[44px] select-none ${
           selectedCategoryId === "ALL"
             ? "bg-amber-500 text-slate-950 font-black shadow-sm"
-            : "bg-[#181B20] text-slate-400 hover:text-white border border-[#262A33]"
+            : "bg-white text-slate-600 hover:text-slate-900 border border-slate-200 shadow-sm"
         }`}
       >
         All Dishes
@@ -34,7 +34,7 @@ export const CategoryNav: React.FC<CategoryNavProps> = ({
           className={`px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors min-h-[44px] select-none ${
             selectedCategoryId === cat.id
               ? "bg-amber-500 text-slate-950 font-black shadow-sm"
-              : "bg-[#181B20] text-slate-400 hover:text-white border border-[#262A33]"
+              : "bg-white text-slate-600 hover:text-slate-900 border border-slate-200 shadow-sm"
           }`}
         >
           {cat.name}

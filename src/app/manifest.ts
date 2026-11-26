@@ -2,14 +2,14 @@ import { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "The Grand Bistro POS",
-    short_name: "Bistro POS",
+    name: "Fast N Fresh Cafe POS",
+    short_name: "Fast N Fresh",
     description: "Mobile-First Handheld Hotel & Restaurant Management System",
     start_url: "/login",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#0F1115",
-    theme_color: "#0F1115",
+    background_color: "#F8FAFC",
+    theme_color: "#F8FAFC",
     icons: [
       {
         src: "/icons/icon-192x192.png",

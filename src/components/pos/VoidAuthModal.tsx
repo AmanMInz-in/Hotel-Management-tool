@@ -75,7 +75,7 @@ export const VoidAuthModal: React.FC<VoidAuthModalProps> = ({
               className={`w-3.5 h-3.5 rounded-full border transition-all ${
                 i < pin.length
                   ? "bg-rose-500 border-rose-400 scale-110"
-                  : "border-[#262A33] bg-[#0F1115]"
+                  : "border-slate-300 bg-slate-100"
               }`}
             />
           ))}
@@ -84,7 +84,7 @@ export const VoidAuthModal: React.FC<VoidAuthModalProps> = ({
         {error ? (
           <p
             id="void-error-msg"
-            className="text-center text-xs text-rose-400 font-bold bg-rose-950/40 p-2.5 rounded-xl border border-rose-800/40"
+            className="text-center text-xs text-rose-700 font-bold bg-rose-50 p-2.5 rounded-xl border border-rose-200"
           >
             {error}
           </p>
@@ -92,7 +92,7 @@ export const VoidAuthModal: React.FC<VoidAuthModalProps> = ({
 
         {/* Reason Input */}
         <div>
-          <label className="block text-xs font-semibold text-slate-400 uppercase mb-1">
+          <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
             Reason for Cancellation
           </label>
           <input
@@ -100,8 +100,8 @@ export const VoidAuthModal: React.FC<VoidAuthModalProps> = ({
             type="text"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            placeholder="e.g. Guest change of mind..."
-            className="w-full px-3 py-2.5 bg-[#0F1115] border border-[#262A33] rounded-xl text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-amber-500/60 min-h-[44px]"
+            placeholder="e.g. Wrong item, customer changed mind"
+            className="w-full bg-white border border-slate-300 text-slate-900 placeholder:text-slate-400 px-3 py-2.5 rounded-xl text-sm focus:outline-none focus:border-amber-500 min-h-[44px] shadow-xs"
           />
         </div>
 
@@ -113,7 +113,7 @@ export const VoidAuthModal: React.FC<VoidAuthModalProps> = ({
               id={`pin-btn-${n}`}
               type="button"
               onClick={() => handleKeyPress(n)}
-              className="h-12 rounded-xl bg-[#0F1115] hover:bg-[#22262E] border border-[#262A33] text-lg font-bold text-slate-100 tabular-nums transition-colors min-h-[48px]"
+              className="h-12 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-lg font-bold text-slate-800 tabular-nums transition-colors min-h-[48px] shadow-xs"
             >
               {n}
             </button>
@@ -125,7 +125,7 @@ export const VoidAuthModal: React.FC<VoidAuthModalProps> = ({
               setPin("");
               setError("");
             }}
-            className="h-12 rounded-xl bg-[#0F1115] hover:bg-[#22262E] border border-[#262A33] text-xs font-bold text-slate-400 uppercase transition-colors min-h-[48px]"
+            className="h-12 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-bold text-slate-600 uppercase transition-colors min-h-[48px]"
           >
             Clear
           </button>
@@ -133,7 +133,7 @@ export const VoidAuthModal: React.FC<VoidAuthModalProps> = ({
             id="pin-btn-0"
             type="button"
             onClick={() => handleKeyPress("0")}
-            className="h-12 rounded-xl bg-[#0F1115] hover:bg-[#22262E] border border-[#262A33] text-lg font-bold text-slate-100 tabular-nums transition-colors min-h-[48px]"
+            className="h-12 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-lg font-bold text-slate-800 tabular-nums transition-colors min-h-[48px] shadow-xs"
           >
             0
           </button>
@@ -141,7 +141,7 @@ export const VoidAuthModal: React.FC<VoidAuthModalProps> = ({
             id="pin-btn-delete"
             type="button"
             onClick={handleDelete}
-            className="h-12 rounded-xl bg-[#0F1115] hover:bg-[#22262E] border border-[#262A33] flex items-center justify-center text-slate-400 hover:text-slate-200 transition-colors min-h-[48px]"
+            className="h-12 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-600 hover:text-slate-900 transition-colors min-h-[48px]"
           >
             <Delete className="w-5 h-5" strokeWidth={1.75} />
           </button>

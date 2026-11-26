@@ -91,17 +91,16 @@ export default function KDSPage() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-[#0F1115] flex flex-col pb-20 select-none">
+    <div className="min-h-[100dvh] bg-[#F8FAFC] flex flex-col pb-20 select-none">
       <MobileAppBar
-        title="Kitchen Queue"
-        subtitle={`${tickets.length} Active Tickets`}
-        roleBadge="KDS"
-        showBack={true}
-        onBack={() => router.push("/")}
+        title="Fast N Fresh Cafe"
+        subtitle={`Kitchen Queue • ${tickets.length} Active`}
+        roleBadge="Kitchen"
+        showBack={false}
         rightAction={
           <button
             onClick={() => setSoundEnabled(!soundEnabled)}
-            className="w-9 h-9 rounded-full bg-[#0F1115] border border-[#262A33] flex items-center justify-center text-slate-300 hover:text-amber-400 active:scale-95 transition-all"
+            className="w-9 h-9 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-700 hover:text-amber-600 active:scale-95 transition-all shadow-xs"
             title={soundEnabled ? "Mute Kitchen Chime" : "Enable Kitchen Chime"}
           >
             {soundEnabled ? (

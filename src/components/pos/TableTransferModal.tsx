@@ -50,7 +50,7 @@ export const TableTransferModal: React.FC<TableTransferModalProps> = ({
             Target Destination Table
           </label>
           {availableTables.length === 0 ? (
-            <p className="text-sm text-amber-400 bg-amber-950/40 p-3 rounded-xl border border-amber-800/40">
+            <p className="text-sm text-amber-800 bg-amber-50 p-3 rounded-xl border border-amber-200">
               No available tables found on the floor.
             </p>
           ) : (
@@ -59,10 +59,10 @@ export const TableTransferModal: React.FC<TableTransferModalProps> = ({
                 <button
                   key={table.id}
                   onClick={() => setTargetTableId(table.id)}
-                  className={`p-3 rounded-xl text-center border font-bold transition-all min-h-[48px] ${
+                  className={`p-3 rounded-xl text-center border font-bold transition-all min-h-[48px] shadow-xs ${
                     targetTableId === table.id
-                      ? "bg-amber-500 border-amber-400 text-slate-950"
-                      : "bg-[#0F1115] border-[#262A33] text-slate-300 hover:border-slate-600"
+                      ? "bg-amber-500 border-amber-400 text-slate-950 font-black"
+                      : "bg-white border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50"
                   }`}
                 >
                   Table {table.tableNumber}
@@ -72,7 +72,7 @@ export const TableTransferModal: React.FC<TableTransferModalProps> = ({
           )}
         </div>
 
-        <div className="flex items-center space-x-2 pt-3 border-t border-[#262A33]">
+        <div className="flex items-center space-x-2 pt-3 border-t border-slate-200">
           <Button variant="outline" onClick={onClose} disabled={loading} className="w-1/3 min-h-[48px]">
             Cancel
           </Button>

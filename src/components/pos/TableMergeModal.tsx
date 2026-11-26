@@ -52,7 +52,7 @@ export const TableMergeModal: React.FC<TableMergeModalProps> = ({
             Select Table to Merge From
           </label>
           {validTargets.length === 0 ? (
-            <p className="text-sm text-slate-400 bg-[#0F1115] p-3 rounded-xl border border-[#262A33]">
+            <p className="text-sm text-slate-500 bg-slate-50 p-3 rounded-xl border border-slate-200">
               No other occupied tables available to merge.
             </p>
           ) : (
@@ -61,10 +61,10 @@ export const TableMergeModal: React.FC<TableMergeModalProps> = ({
                 <button
                   key={table.id}
                   onClick={() => setSecondaryTableId(table.id)}
-                  className={`p-3 rounded-xl text-center border font-bold transition-all min-h-[48px] active:scale-95 ${
+                  className={`p-3 rounded-xl text-center border font-bold transition-all min-h-[48px] shadow-xs active:scale-95 ${
                     secondaryTableId === table.id
-                      ? "bg-amber-500 border-amber-400 text-[#0F1115] font-black"
-                      : "bg-[#0F1115] border-[#262A33] text-slate-300 hover:border-slate-600"
+                      ? "bg-amber-500 border-amber-400 text-slate-950 font-black"
+                      : "bg-white border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50"
                   }`}
                 >
                   Table {table.tableNumber}
@@ -74,7 +74,7 @@ export const TableMergeModal: React.FC<TableMergeModalProps> = ({
           )}
         </div>
 
-        <div className="flex items-center space-x-2 pt-3 border-t border-[#262A33]">
+        <div className="flex items-center space-x-2 pt-3 border-t border-slate-200">
           <Button variant="outline" onClick={onClose} disabled={loading} className="w-1/3 min-h-[48px]">
             Cancel
           </Button>

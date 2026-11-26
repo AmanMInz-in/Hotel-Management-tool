@@ -19,29 +19,29 @@ export const ActiveOrderItemsList: React.FC<ActiveOrderItemsListProps> = ({
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "PREPARING":
-        return "bg-amber-950/60 text-amber-400 border-amber-500/30";
+        return "bg-amber-50 text-amber-800 border-amber-200";
       case "READY_TO_SERVE":
-        return "bg-emerald-950/60 text-emerald-400 border-emerald-500/30";
+        return "bg-emerald-50 text-emerald-800 border-emerald-200";
       case "SERVED":
-        return "bg-[#0F1115] text-slate-400 border-[#262A33]";
+        return "bg-slate-100 text-slate-500 border-slate-200";
       case "VOIDED":
-        return "bg-rose-950/60 text-rose-400 line-through border-rose-800/40";
+        return "bg-rose-50 text-rose-700 line-through border-rose-200";
       default:
-        return "bg-[#22262E] text-slate-300 border-[#313642]";
+        return "bg-slate-100 text-slate-600 border-slate-200";
     }
   };
 
   return (
-    <div className="bg-[#181B20] border-b border-[#262A33] px-4 py-2.5 space-y-2">
+    <div className="bg-white border-b border-slate-200 px-4 py-2.5 space-y-2">
       <div className="flex items-center justify-between text-xs">
         <div className="flex items-center space-x-2">
           <Flame className="w-4 h-4 text-amber-500" strokeWidth={1.75} />
-          <span className="font-bold text-slate-200">Active Dishes in Kitchen</span>
-          <span className="text-[10px] text-slate-400 bg-[#0F1115] px-2 py-0.5 rounded-full border border-[#262A33] tabular-nums">
+          <span className="font-bold text-slate-800">Active Dishes in Kitchen</span>
+          <span className="text-[10px] text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200 tabular-nums">
             {items.filter((i) => i.status !== "VOIDED").length} active
           </span>
         </div>
-        <span className="font-bold text-emerald-400 text-xs font-mono tabular-nums">
+        <span className="font-bold text-emerald-600 text-xs font-mono tabular-nums">
           Current Total: {formatCurrency(subtotal)}
         </span>
       </div>
@@ -52,17 +52,17 @@ export const ActiveOrderItemsList: React.FC<ActiveOrderItemsListProps> = ({
             key={it.id}
             className={`flex items-center space-x-2 px-3 py-1.5 rounded-xl border text-xs whitespace-nowrap transition-all ${
               it.status === "VOIDED"
-                ? "opacity-50 bg-[#0F1115] border-[#262A33]"
-                : "bg-[#0F1115] border-[#262A33]"
+                ? "opacity-50 bg-slate-50 border-slate-200"
+                : "bg-slate-50 border-slate-200"
             }`}
           >
-            <span className="font-bold text-slate-100 tabular-nums">{it.quantity}x</span>
-            <span className={it.status === "VOIDED" ? "line-through text-slate-500" : "text-slate-200"}>
+            <span className="font-bold text-slate-900 tabular-nums">{it.quantity}x</span>
+            <span className={it.status === "VOIDED" ? "line-through text-slate-400" : "text-slate-800"}>
               {it.menuItemName}
             </span>
 
             {it.isAddon && (
-              <span className="text-[9px] font-bold uppercase px-1 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 tabular-nums">
+              <span className="text-[9px] font-bold uppercase px-1 py-0.2 rounded bg-amber-50 text-amber-700 border border-amber-200 tabular-nums">
                 R{it.roundNumber}
               </span>
             )}
@@ -76,7 +76,7 @@ export const ActiveOrderItemsList: React.FC<ActiveOrderItemsListProps> = ({
                 type="button"
                 onClick={() => onVoidItem(it)}
                 title={it.status === "PREPARING" ? "Requires Admin PIN" : "Cancel item"}
-                className="p-1 text-slate-500 hover:text-rose-400 rounded transition-colors min-h-[28px] min-w-[28px] flex items-center justify-center"
+                className="p-1 text-slate-400 hover:text-rose-600 rounded transition-colors min-h-[28px] min-w-[28px] flex items-center justify-center"
               >
                 <ShieldX className="w-3.5 h-3.5" strokeWidth={1.75} />
               </button>

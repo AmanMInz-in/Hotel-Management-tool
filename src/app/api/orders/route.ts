@@ -26,7 +26,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    const { tableId, items, orderNotes } = await req.json();
+    const { tableId, items, orderNotes, customerName, customerPhone } = await req.json();
 
     if (!tableId || !items || !Array.isArray(items) || items.length === 0) {
       return NextResponse.json({ error: "Table and items are required" }, { status: 400 });
@@ -65,6 +65,8 @@ export async function POST(req: Request) {
         status: "ACTIVE",
         subtotal,
         notes: orderNotes,
+        customerName: customerName || null,
+        customerPhone: customerPhone || null,
         items: {
           create: items.map((it: { menuItemId: string; quantity: number; unitPrice: number; notes?: string }) => ({
             menuItemId: it.menuItemId,

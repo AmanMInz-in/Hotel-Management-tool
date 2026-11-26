@@ -7,17 +7,17 @@ export const viewport: Viewport = {
   maximumScale: 1,
   userScalable: false,
   viewportFit: "cover",
-  themeColor: "#0F1115",
+  themeColor: "#F8FAFC",
 };
 
 export const metadata: Metadata = {
-  title: "Grand Bistro POS & KDS",
+  title: "Fast N Fresh Cafe POS & KDS",
   description: "Touch-optimized Mobile Handheld Hotel & Restaurant Management System",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
-    statusBarStyle: "black-translucent",
-    title: "Bistro POS",
+    statusBarStyle: "default",
+    title: "Fast N Fresh",
   },
 };
 
@@ -27,8 +27,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="dark overscroll-none">
-      <body className="min-h-[100dvh] bg-[#0F1115] text-slate-100 antialiased overscroll-none select-none touch-manipulation overflow-x-hidden">
+    <html lang="en" className="light overscroll-none">
+      <body className="min-h-[100dvh] bg-[#F8FAFC] text-slate-900 antialiased overscroll-none select-none touch-manipulation overflow-x-hidden">
         {children}
       </body>
     </html>

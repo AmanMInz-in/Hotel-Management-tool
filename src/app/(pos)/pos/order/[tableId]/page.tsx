@@ -83,7 +83,7 @@ export default function OrderEntryPage() {
   const cartCount = cartItems.reduce((s, i) => s + i.quantity, 0);
 
   return (
-    <div className="min-h-[100dvh] bg-[#0F1115] flex flex-col lg:flex-row h-screen overflow-hidden">
+    <div className="min-h-[100dvh] bg-[#F8FAFC] flex flex-col lg:flex-row h-screen overflow-hidden">
       <div className="flex-1 flex flex-col h-full overflow-hidden">
         <MobileAppBar
           title={table ? `Table ${table.tableNumber}` : "Order Terminal"}
@@ -93,7 +93,7 @@ export default function OrderEntryPage() {
           roleBadge={isAddon ? `R${activeRound}` : "New"}
         />
 
-        <div className="p-3 bg-[#181B20] border-b border-[#262A33] space-y-2 shrink-0">
+        <div className="p-3 bg-white border-b border-slate-200 space-y-2 shrink-0">
           <div className="relative w-full">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" strokeWidth={1.75} />
             <input
@@ -101,7 +101,7 @@ export default function OrderEntryPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search dishes..."
-              className="w-full pl-9 pr-3 py-2 bg-[#0F1115] border border-[#262A33] rounded-xl text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-amber-500/60 min-h-[40px]"
+              className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-amber-500 min-h-[40px]"
             />
           </div>
           <CategoryNav categories={categories} selectedCategoryId={selectedCategoryId} onSelectCategory={setSelectedCategoryId} />
@@ -116,7 +116,7 @@ export default function OrderEntryPage() {
         </div>
 
         {cartCount > 0 && (
-          <div className="fixed bottom-0 left-0 right-0 z-30 p-3 bg-[#181B20]/95 backdrop-blur-md border-t border-[#262A33] lg:hidden pb-safe">
+          <div className="fixed bottom-0 left-0 right-0 z-30 p-3 bg-white/95 backdrop-blur-md border-t border-slate-200 lg:hidden pb-safe">
             <button
               id="open-mobile-cart-btn"
               onClick={() => setMobileCartOpen(true)}
@@ -134,7 +134,7 @@ export default function OrderEntryPage() {
         )}
       </div>
 
-      <div className="hidden lg:block w-96 h-full shrink-0 border-l border-[#262A33]">
+      <div className="hidden lg:block w-96 h-full shrink-0 border-l border-slate-200">
         <OrderCartDrawer tableNumber={table?.tableNumber || ""} isAddon={isAddon} activeRound={activeRound} onSendToKitchen={handleSendToKitchen} isLoading={submitting} />
       </div>
 

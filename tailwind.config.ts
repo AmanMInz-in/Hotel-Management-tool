@@ -10,14 +10,14 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        background: "#0F1115",
-        surface: "#181B20",
-        surfaceHover: "#22262E",
-        surfaceBorder: "#262A33",
+        background: "#F8FAFC",
+        surface: "#FFFFFF",
+        surfaceHover: "#F1F5F9",
+        surfaceBorder: "#E2E8F0",
         brand: {
           DEFAULT: "#F59E0B",
           hover: "#D97706",
-          dark: "#0F1115",
+          dark: "#1E293B",
         },
         status: {
           available: "#10B981", // Emerald

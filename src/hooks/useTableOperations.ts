@@ -48,6 +48,10 @@ export function useTableOperations(onRefresh: () => void) {
     discountValue: number;
     paymentMode: PaymentMode;
     cashTendered?: number;
+    customerName?: string;
+    customerPhone?: string;
+    partialPaidAmount?: number;
+    partialPaymentMode?: "CASH" | "UPI" | "CARD";
   }) => {
     const res = await fetch("/api/bills/settle", {
       method: "POST",

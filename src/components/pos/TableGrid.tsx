@@ -33,21 +33,21 @@ export const TableGrid: React.FC<TableGridProps> = ({
     <div className="space-y-4">
       {/* Hospitality Floor KPI Bar */}
       <div className="grid grid-cols-4 gap-2 sm:gap-4">
-        <div className="p-3 bg-[#181B20] border border-[#262A33] rounded-xl flex flex-col sm:flex-row sm:items-center justify-between">
-          <span className="text-xs font-semibold text-emerald-400">Available</span>
-          <span className="text-xl font-bold text-slate-100 tabular-nums">{stats.available}</span>
+        <div className="p-3 bg-white border border-slate-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between shadow-xs">
+          <span className="text-xs font-semibold text-emerald-600">Available</span>
+          <span className="text-xl font-bold text-slate-900 tabular-nums">{stats.available}</span>
         </div>
-        <div className="p-3 bg-[#181B20] border border-[#262A33] rounded-xl flex flex-col sm:flex-row sm:items-center justify-between">
-          <span className="text-xs font-semibold text-amber-400">Occupied</span>
-          <span className="text-xl font-bold text-slate-100 tabular-nums">{stats.occupied}</span>
+        <div className="p-3 bg-white border border-slate-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between shadow-xs">
+          <span className="text-xs font-semibold text-amber-600">Occupied</span>
+          <span className="text-xl font-bold text-slate-900 tabular-nums">{stats.occupied}</span>
         </div>
-        <div className="p-3 bg-[#181B20] border border-[#262A33] rounded-xl flex flex-col sm:flex-row sm:items-center justify-between">
-          <span className="text-xs font-semibold text-rose-400">Bill Req.</span>
-          <span className="text-xl font-bold text-slate-100 tabular-nums">{stats.billRequested}</span>
+        <div className="p-3 bg-white border border-slate-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between shadow-xs">
+          <span className="text-xs font-semibold text-rose-600">Bill Req.</span>
+          <span className="text-xl font-bold text-slate-900 tabular-nums">{stats.billRequested}</span>
         </div>
-        <div className="p-3 bg-[#181B20] border border-[#262A33] rounded-xl flex flex-col sm:flex-row sm:items-center justify-between">
-          <span className="text-xs font-semibold text-sky-400">Cleaning</span>
-          <span className="text-xl font-bold text-slate-100 tabular-nums">{stats.cleaning}</span>
+        <div className="p-3 bg-white border border-slate-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between shadow-xs">
+          <span className="text-xs font-semibold text-sky-600">Cleaning</span>
+          <span className="text-xl font-bold text-slate-900 tabular-nums">{stats.cleaning}</span>
         </div>
       </div>
 
@@ -55,10 +55,10 @@ export const TableGrid: React.FC<TableGridProps> = ({
       <div className="flex items-center space-x-2 overflow-x-auto pb-1 no-scrollbar">
         <button
           onClick={() => setSelectedSectionId("ALL")}
-          className={`px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors min-h-[44px] ${
+          className={`px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors min-h-[44px] shadow-xs ${
             selectedSectionId === "ALL"
               ? "bg-amber-500 text-slate-950 font-black"
-              : "bg-[#181B20] border border-[#262A33] text-slate-400 hover:text-white"
+              : "bg-white border border-slate-200 text-slate-700 hover:text-slate-950 hover:bg-slate-50"
           }`}
         >
           All Floor ({tables.length})
@@ -69,10 +69,10 @@ export const TableGrid: React.FC<TableGridProps> = ({
             <button
               key={section.id}
               onClick={() => setSelectedSectionId(section.id)}
-              className={`px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors min-h-[44px] ${
+              className={`px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors min-h-[44px] shadow-xs ${
                 selectedSectionId === section.id
                   ? "bg-amber-500 text-slate-950 font-black"
-                  : "bg-[#181B20] border border-[#262A33] text-slate-400 hover:text-white"
+                  : "bg-white border border-slate-200 text-slate-700 hover:text-slate-950 hover:bg-slate-50"
               }`}
             >
               {section.name} ({count})

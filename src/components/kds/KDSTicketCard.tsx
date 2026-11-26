@@ -39,29 +39,29 @@ export const KDSTicketCard: React.FC<KDSTicketCardProps> = ({
   return (
     <div
       id={`kds-ticket-${order.tableNumber}`}
-      className="flex flex-col justify-between bg-[#181B20] border border-[#262A33] rounded-2xl overflow-hidden min-h-[320px] transition-all"
+      className="flex flex-col justify-between bg-white border border-slate-200 rounded-2xl overflow-hidden min-h-[320px] shadow-sm transition-all"
     >
       {/* Ticket Header */}
-      <div className="p-3.5 bg-[#0F1115] border-b border-[#262A33] flex items-start justify-between">
+      <div className="p-3.5 bg-slate-50 border-b border-slate-200 flex items-start justify-between">
         <div>
           <div className="flex items-center space-x-2">
-            <span className="text-xl font-bold text-slate-100 tabular-nums">
+            <span className="text-xl font-bold text-slate-900 tabular-nums">
               {order.tableNumber ? `Table ${order.tableNumber}` : "Takeaway"}
             </span>
             {hasAddon ? (
               <span
                 id={`kds-addon-badge-${order.tableNumber}`}
-                className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40"
+                className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200"
               >
                 ADD-ON
               </span>
             ) : null}
           </div>
-          <div className="flex items-center space-x-2 text-xs text-slate-400 mt-0.5">
+          <div className="flex items-center space-x-2 text-xs text-slate-500 mt-0.5">
             <span className="font-mono tabular-nums">#{order.orderNumber.slice(-6)}</span>
             <span>•</span>
             <span className="flex items-center">
-              <UserCheck className="w-3 h-3 mr-1 text-slate-500" strokeWidth={1.75} />
+              <UserCheck className="w-3 h-3 mr-1 text-slate-400" strokeWidth={1.75} />
               {order.waiterName || "Staff"}
             </span>
           </div>
@@ -87,14 +87,14 @@ export const KDSTicketCard: React.FC<KDSTicketCardProps> = ({
       </div>
 
       {/* Ticket Footer / Bump Action */}
-      <div className="p-3 bg-[#0F1115] border-t border-[#262A33]">
+      <div className="p-3 bg-slate-50 border-t border-slate-200">
         <button
           id={`kds-bump-btn-${order.tableNumber}`}
           onClick={() => onBumpTicket(order.id)}
           className={`w-full py-3 rounded-xl font-bold text-sm flex items-center justify-center space-x-2 transition-colors min-h-[48px] ${
             allReadyOrDone
-              ? "bg-emerald-600 hover:bg-emerald-500 text-white"
-              : "bg-[#22262E] hover:bg-[#2c323d] text-slate-200 border border-[#313642]"
+              ? "bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm"
+              : "bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 shadow-sm"
           }`}
         >
           <CheckCheck className="w-4 h-4" strokeWidth={1.75} />

@@ -1,8 +1,20 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { createSignedToken } from "@/lib/auth-token";
+import { checkRateLimit, resetRateLimit } from "@/lib/rate-limiter";
 
 export async function POST(req: Request) {
   try {
+    const ip = req.headers.get("x-forwarded-for") || "local_client";
+    const rateCheck = checkRateLimit(`login:${ip}`, 8, 5 * 60 * 1000);
+
+    if (!rateCheck.allowed) {
+      return NextResponse.json(
+        { error: `Too many failed attempts. Security lockout active for ${rateCheck.retryAfterSeconds}s.` },
+        { status: 429 }
+      );
+    }
+
     const body = await req.json();
     const { email, password, pin, quickRole } = body;
 
@@ -27,11 +39,14 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Invalid credentials or PIN" }, { status: 401 });
     }
 
+    // Success: reset rate limiter for this client
+    resetRateLimit(`login:${ip}`);
+
     const userData = {
       id: user.id,
       name: user.name,
       email: user.email,
-      role: user.role,
+      role: user.role as "ADMIN" | "WAITER" | "KITCHEN",
     };
 
     // Determine target redirect by RBAC
@@ -47,9 +62,13 @@ export async function POST(req: Request) {
       redirectUrl,
     });
 
-    // Set auth cookie
-    response.cookies.set("pos_user", JSON.stringify(userData), {
-      httpOnly: false, // Accessible to client hooks
+    // Generate cryptographically signed HMAC-SHA256 token (CWE-565 mitigation)
+    const token = await createSignedToken(userData);
+
+    // Set tamper-proof HTTP-only cookie
+    response.cookies.set("pos_user", token, {
+      httpOnly: true,
+      sameSite: "lax",
       path: "/",
       maxAge: 60 * 60 * 24 * 7, // 7 days
     });

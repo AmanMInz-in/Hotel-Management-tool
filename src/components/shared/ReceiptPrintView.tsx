@@ -6,22 +6,29 @@ import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { formatCurrency } from "@/lib/utils";
 
+export interface ReceiptData {
+  billNumber: string;
+  tableNumber: string;
+  orderNumber: string;
+  items: Array<{ name: string; quantity: number; unitPrice: number }>;
+  subtotal: number;
+  discountAmount: number;
+  cgstAmount: number;
+  sgstAmount: number;
+  grandTotal: number;
+  paymentMode: string;
+  settledAt: string;
+  customerName?: string | null;
+  customerPhone?: string | null;
+  isUdhari?: boolean;
+  paidAmount?: number;
+  pendingUdhariAmount?: number;
+}
+
 interface ReceiptPrintViewProps {
   isOpen: boolean;
   onClose: () => void;
-  receiptData: {
-    billNumber: string;
-    tableNumber: string;
-    orderNumber: string;
-    items: Array<{ name: string; quantity: number; unitPrice: number }>;
-    subtotal: number;
-    discountAmount: number;
-    cgstAmount: number;
-    sgstAmount: number;
-    grandTotal: number;
-    paymentMode: string;
-    settledAt: string;
-  } | null;
+  receiptData: ReceiptData | null;
 }
 
 export const ReceiptPrintView: React.FC<ReceiptPrintViewProps> = ({
@@ -35,6 +42,11 @@ export const ReceiptPrintView: React.FC<ReceiptPrintViewProps> = ({
     window.print();
   };
 
+  const hasPartialUdhari =
+    receiptData.isUdhari &&
+    receiptData.paidAmount !== undefined &&
+    receiptData.paidAmount > 0;
+
   return (
     <BottomSheet
       isOpen={isOpen}
@@ -43,17 +55,22 @@ export const ReceiptPrintView: React.FC<ReceiptPrintViewProps> = ({
       description="Thermal slip receipt & customer voucher."
     >
       <div className="space-y-4">
-        {/* Thermal Slip Styled Container */}
-        <div className="bg-white text-black p-5 rounded-lg shadow-inner font-mono text-xs space-y-3 leading-relaxed">
-          <div className="text-center border-b border-dashed border-gray-400 pb-3">
-            <h4 className="text-base font-black tracking-tight uppercase">
-              The Grand Bistro
+        {/* Thermal Slip Receipt (Only this prints) */}
+        <div
+          id="thermal-receipt-slip"
+          className="bg-white text-black p-4 rounded-lg font-mono text-xs space-y-2.5 leading-relaxed border border-slate-200"
+        >
+          {/* Header */}
+          <div className="text-center border-b border-dashed border-gray-500 pb-2.5">
+            <h4 className="text-sm font-black tracking-wider uppercase">
+              Fast N Fresh Cafe
             </h4>
-            <p className="text-[10px] text-gray-600">Hotel & Dining Restaurant</p>
-            <p className="text-[10px] text-gray-500">GSTIN: 07AAAAA0000A1Z5</p>
+            <p className="text-[10px] text-gray-700">Fresh Food &amp; Beverages</p>
+            <p className="text-[10px] text-gray-600">GSTIN: 07AAAAA0000A1Z5</p>
           </div>
 
-          <div className="flex justify-between text-[11px]">
+          {/* Metadata */}
+          <div className="flex justify-between text-[11px] font-semibold">
             <span>Bill: {receiptData.billNumber}</span>
             <span>Table: {receiptData.tableNumber}</span>
           </div>
@@ -61,21 +78,30 @@ export const ReceiptPrintView: React.FC<ReceiptPrintViewProps> = ({
             {new Date(receiptData.settledAt).toLocaleString()}
           </div>
 
-          <div className="border-t border-b border-dashed border-gray-400 py-2 space-y-1">
+          {receiptData.customerName ? (
+            <div className="flex justify-between text-[11px] font-bold border-t border-b border-dashed border-gray-400 py-1 text-slate-900">
+              <span>Customer: {receiptData.customerName}</span>
+              {receiptData.customerPhone ? <span>{receiptData.customerPhone}</span> : null}
+            </div>
+          ) : null}
+
+          {/* Items Table */}
+          <div className="border-t border-b border-dashed border-gray-500 py-1.5 space-y-1">
             <div className="flex justify-between font-bold text-[11px]">
-              <span>ITEM</span>
-              <span>QTY x RATE</span>
-              <span>AMT</span>
+              <span className="w-1/2">ITEM</span>
+              <span className="w-1/4 text-center">QTY x RATE</span>
+              <span className="w-1/4 text-right">AMT</span>
             </div>
             {receiptData.items.map((it, idx) => (
               <div key={idx} className="flex justify-between text-[11px]">
-                <span className="truncate max-w-[140px]">{it.name}</span>
-                <span>{it.quantity} x {it.unitPrice}</span>
-                <span>{formatCurrency(it.quantity * it.unitPrice)}</span>
+                <span className="truncate w-1/2">{it.name}</span>
+                <span className="w-1/4 text-center">{it.quantity} x {it.unitPrice}</span>
+                <span className="w-1/4 text-right">{formatCurrency(it.quantity * it.unitPrice)}</span>
               </div>
             ))}
           </div>
 
+          {/* Financial Breakdown */}
           <div className="space-y-1 text-[11px]">
             <div className="flex justify-between">
               <span>Subtotal:</span>
@@ -87,30 +113,49 @@ export const ReceiptPrintView: React.FC<ReceiptPrintViewProps> = ({
                 <span>-{formatCurrency(receiptData.discountAmount)}</span>
               </div>
             )}
-            <div className="flex justify-between text-gray-600">
+            <div className="flex justify-between text-gray-700">
               <span>CGST (2.5%):</span>
               <span>{formatCurrency(receiptData.cgstAmount)}</span>
             </div>
-            <div className="flex justify-between text-gray-600">
+            <div className="flex justify-between text-gray-700">
               <span>SGST (2.5%):</span>
               <span>{formatCurrency(receiptData.sgstAmount)}</span>
             </div>
-            <div className="flex justify-between font-black text-sm pt-1 border-t border-dashed border-gray-400">
+            <div className="flex justify-between font-black text-sm pt-1 border-t border-dashed border-gray-500">
               <span>GRAND TOTAL:</span>
               <span>{formatCurrency(receiptData.grandTotal)}</span>
             </div>
-            <div className="flex justify-between text-[10px] text-gray-600 pt-1">
-              <span>Paid via:</span>
-              <span className="font-bold">{receiptData.paymentMode}</span>
-            </div>
+
+            {/* Payment Details */}
+            {hasPartialUdhari ? (
+              <div className="pt-1.5 border-t border-dashed border-gray-400 space-y-0.5">
+                <div className="flex justify-between text-emerald-800 font-bold">
+                  <span>Paid Now ({receiptData.paymentMode}):</span>
+                  <span>{formatCurrency(receiptData.paidAmount || 0)}</span>
+                </div>
+                <div className="flex justify-between text-amber-900 font-bold">
+                  <span>Balance Udhari (Credit):</span>
+                  <span>{formatCurrency(receiptData.pendingUdhariAmount || 0)}</span>
+                </div>
+              </div>
+            ) : (
+              <div className="flex justify-between text-[11px] pt-1 border-t border-dashed border-gray-400">
+                <span>Payment Mode:</span>
+                <span className={`font-bold ${receiptData.paymentMode === "UDHARI" ? "text-amber-800" : ""}`}>
+                  {receiptData.paymentMode === "UDHARI" ? "UDHARI (Full Credit)" : receiptData.paymentMode}
+                </span>
+              </div>
+            )}
           </div>
 
-          <div className="text-center text-[10px] border-t border-dashed border-gray-400 pt-3 text-gray-600">
-            Thank you for dining with us!
+          {/* Footer Note */}
+          <div className="text-center text-[10px] border-t border-dashed border-gray-500 pt-2.5 text-gray-700">
+            Thank you for dining with Fast N Fresh Cafe!
           </div>
         </div>
 
-        <div className="flex items-center space-x-2 pt-2">
+        {/* Action Buttons: Hidden on thermal print */}
+        <div className="flex items-center space-x-2 pt-2 no-print">
           <Button id="close-receipt-btn" variant="outline" onClick={onClose} className="w-1/2 min-h-[48px]">
             <Check className="w-4 h-4 mr-1.5" strokeWidth={1.75} />
             Done

@@ -8,6 +8,7 @@ import { TableGrid } from "@/components/pos/TableGrid";
 import { TableActionModal } from "@/components/pos/TableActionModal";
 import { TableTransferModal } from "@/components/pos/TableTransferModal";
 import { TableMergeModal } from "@/components/pos/TableMergeModal";
+import { CancelOrderModal } from "@/components/pos/CancelOrderModal";
 import { BillPreviewModal } from "@/components/pos/BillPreviewModal";
 import { ReceiptPrintView } from "@/components/shared/ReceiptPrintView";
 import { MobileAppBar } from "@/components/shared/MobileAppBar";
@@ -25,6 +26,7 @@ export default function WaiterPOSPage() {
   const [tables, setTables] = useState<RestaurantTableDTO[]>([]);
   const [selectedTable, setSelectedTable] = useState<RestaurantTableDTO | null>(null);
   const [activeModal, setActiveModal] = useState<"action" | "transfer" | "merge" | "bill" | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<{ orderId: string; tableNumber: string } | null>(null);
   const [readyNotification, setReadyNotification] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
@@ -41,6 +43,16 @@ export default function WaiterPOSPage() {
   }, []);
 
   const ops = useTableOperations(loadData);
+
+  const handleConfirmCancelOrder = async (orderId: string, reason: string) => {
+    const res = await fetch(`/api/orders/${orderId}/cancel`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reason }),
+    });
+    if (!res.ok) throw new Error((await res.json()).error || "Failed to cancel order");
+    await loadData();
+  };
 
   useEffect(() => {
     loadData();
@@ -79,14 +91,13 @@ export default function WaiterPOSPage() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-[#0F1115] flex flex-col pb-20 select-none">
+    <div className="min-h-[100dvh] bg-[#F8FAFC] flex flex-col pb-20 select-none">
       {/* Native Compact Top App Bar */}
       <MobileAppBar
-        title="Floor Tables"
-        subtitle="Handheld Server POS"
-        roleBadge="Server"
-        showBack={true}
-        onBack={() => router.push("/")}
+        title="Fast N Fresh Cafe"
+        subtitle="Floor Tables • Waiter POS"
+        roleBadge="Waiter"
+        showBack={false}
       />
 
       {/* Real-time Order Ready Banner */}
@@ -121,15 +132,10 @@ export default function WaiterPOSPage() {
         onOpenOrder={(tableId) => router.push(`/pos/order/${tableId}`)}
         onStartTransfer={() => setActiveModal("transfer")}
         onStartMerge={() => setActiveModal("merge")}
-        onRequestBill={(tId) => {
-          ops.requestBill(tId);
-          setActiveModal(null);
-        }}
+        onRequestBill={(tId) => { ops.requestBill(tId); setActiveModal(null); }}
         onStartSettlement={() => setActiveModal("bill")}
-        onReleaseCleaning={(tId) => {
-          ops.releaseCleaning(tId);
-          setActiveModal(null);
-        }}
+        onReleaseCleaning={(tId) => { ops.releaseCleaning(tId); setActiveModal(null); }}
+        onCancelOrder={(orderId, tNum) => { setActiveModal(null); setCancelTarget({ orderId, tableNumber: tNum }); }}
       />
 
       <TableTransferModal
@@ -164,6 +170,16 @@ export default function WaiterPOSPage() {
         onClose={() => ops.setReceipt(null)}
         receiptData={ops.receipt}
       />
+
+      {cancelTarget && (
+        <CancelOrderModal
+          isOpen={Boolean(cancelTarget)}
+          onClose={() => setCancelTarget(null)}
+          orderId={cancelTarget.orderId}
+          tableNumber={cancelTarget.tableNumber}
+          onConfirmCancel={handleConfirmCancelOrder}
+        />
+      )}
 
       {/* Fixed Native Bottom Navigation */}
       <MobileBottomNav role="WAITER" readyCount={readyNotification ? 1 : 0} />

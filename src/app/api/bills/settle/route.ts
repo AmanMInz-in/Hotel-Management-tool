@@ -7,11 +7,28 @@ import { DiscountType, PaymentMode } from "@/types";
 
 export async function POST(req: Request) {
   try {
-    const { orderId, discountType, discountValue, paymentMode, cashTendered, referenceNumber } =
-      await req.json();
+    const {
+      orderId,
+      discountType,
+      discountValue,
+      paymentMode,
+      cashTendered,
+      referenceNumber,
+      customerName,
+      customerPhone,
+      partialPaidAmount,
+      partialPaymentMode,
+    } = await req.json();
 
     if (!orderId) {
       return NextResponse.json({ error: "Order ID is required" }, { status: 400 });
+    }
+
+    if (paymentMode === "UDHARI" && (!customerName || !customerName.trim())) {
+      return NextResponse.json(
+        { error: "Customer name is required for Udhari (Credit) settlement" },
+        { status: 400 }
+      );
     }
 
     const order = await db.order.findUnique({
@@ -36,10 +53,39 @@ export async function POST(req: Request) {
       taxRatePercent: 5.0,
     });
 
+    const isUdhari = paymentMode === "UDHARI";
+    const partialPaid = isUdhari ? (Number(partialPaidAmount) || 0) : 0;
+    const partialMode = (partialPaymentMode as PaymentMode) || "CASH";
+    const paymentStatus = isUdhari
+      ? partialPaid > 0
+        ? "PARTIAL_UDHARI"
+        : "PENDING_UDHARI"
+      : "PAID";
+
     const billNumber = `INV-${Date.now().toString().slice(-6)}`;
     const cashier =
       (await db.user.findFirst({ where: { role: "ADMIN" } })) ||
       (await db.user.findFirst())!;
+
+    // Initial payments array
+    const initialPayments = [];
+    if (isUdhari) {
+      if (partialPaid > 0) {
+        initialPayments.push({
+          paymentMode: partialMode,
+          amount: partialPaid,
+          referenceNumber: `Advance/Partial payment by ${customerName || "Customer"}`,
+        });
+      }
+    } else {
+      initialPayments.push({
+        paymentMode: (paymentMode as PaymentMode) || "CASH",
+        amount: calculations.grandTotal,
+        referenceNumber: customerName || referenceNumber || null,
+        cashTendered: cashTendered || null,
+        changeAmount: cashTendered ? Math.max(0, cashTendered - calculations.grandTotal) : null,
+      });
+    }
 
     // Create Bill, Payment, mark Order COMPLETED, reset table to CLEANING
     const [bill] = await db.$transaction([
@@ -57,22 +103,19 @@ export async function POST(req: Request) {
           sgstAmount: calculations.sgstAmount,
           roundOff: calculations.roundOff,
           grandTotal: calculations.grandTotal,
-          paymentStatus: "PAID",
-          payments: {
-            create: {
-              paymentMode: (paymentMode as PaymentMode) || "CASH",
-              amount: calculations.grandTotal,
-              referenceNumber: referenceNumber || null,
-              cashTendered: cashTendered || null,
-              changeAmount: cashTendered ? Math.max(0, cashTendered - calculations.grandTotal) : null,
-            },
-          },
+          paymentStatus,
+          customerName: customerName ? customerName.trim() : null,
+          customerPhone: customerPhone ? customerPhone.trim() : null,
+          isUdhari,
+          payments: initialPayments.length > 0 ? { create: initialPayments } : undefined,
         },
       }),
       db.order.update({
         where: { id: order.id },
         data: {
           status: "COMPLETED",
+          customerName: customerName ? customerName.trim() : null,
+          customerPhone: customerPhone ? customerPhone.trim() : null,
           grandTotal: calculations.grandTotal,
           taxTotal: calculations.cgstAmount + calculations.sgstAmount,
           discountTotal: calculations.discountAmount,
@@ -95,7 +138,7 @@ export async function POST(req: Request) {
         tableId: order.tableId || "",
         tableNumber: order.table?.tableNumber || "",
         grandTotal: calculations.grandTotal,
-        paymentMode: paymentMode || "CASH",
+        paymentMode: isUdhari && partialPaid > 0 ? partialMode : paymentMode || "CASH",
       });
 
       if (order.tableId && order.table) {
@@ -111,6 +154,12 @@ export async function POST(req: Request) {
       billNumber: bill.billNumber,
       orderNumber: order.orderNumber,
       tableNumber: order.table?.tableNumber || "Direct",
+      customerName: bill.customerName || null,
+      customerPhone: bill.customerPhone || null,
+      isUdhari: bill.isUdhari,
+      paidAmount: isUdhari ? partialPaid : calculations.grandTotal,
+      pendingUdhariAmount: isUdhari ? Math.max(0, calculations.grandTotal - partialPaid) : 0,
+      paymentMode: isUdhari && partialPaid > 0 ? partialMode : paymentMode,
       items: order.items.map((i) => ({
         name: i.menuItem.name,
         quantity: i.quantity,
@@ -121,7 +170,6 @@ export async function POST(req: Request) {
       cgstAmount: calculations.cgstAmount,
       sgstAmount: calculations.sgstAmount,
       grandTotal: calculations.grandTotal,
-      paymentMode: paymentMode || "CASH",
       settledAt: bill.createdAt.toISOString(),
     };
 
