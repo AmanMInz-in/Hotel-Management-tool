@@ -186,3 +186,16 @@ model VoidLog {
   reason         String
   voidedAt       DateTime  @default(now())
 }
+
+model RestaurantConfig {
+  id        String   @id @default("default")
+  name      String   @default("Fast N Fresh Cafe")
+  tagline   String   @default("Fresh Food & Beverages")
+  upiId     String   @default("fastnfresh@okicici")
+  upiName   String   @default("Fast N Fresh Cafe")
+  gstin     String   @default("07AAAAA0000A1Z5")
+  phone     String   @default("9876543210")
+  address   String   @default("Main Market, Food Street")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import { useRouter } from "next/navigation";
 import { OrderDTO, OrderItemDTO, ItemStatus } from "@/types";
 import { KDSTicketCard } from "@/components/kds/KDSTicketCard";
 import { VoidAuthModal } from "@/components/pos/VoidAuthModal";
@@ -9,26 +8,20 @@ import { MobileAppBar } from "@/components/shared/MobileAppBar";
 import { MobileBottomNav } from "@/components/shared/MobileBottomNav";
 import { ChefHat, Volume2, VolumeX } from "lucide-react";
 import { playAlertSound } from "@/components/shared/AudioAlerts";
-import { useSocket } from "@/hooks/useSocket";
-import { SOCKET_ROOMS, SOCKET_EVENTS } from "@/server/events";
+import { useSupabaseRealtime } from "@/hooks/useSupabaseRealtime";
+import { getKDSTickets, updateItemStatus, bumpKDSTicket, voidOrderItem } from "@/lib/supabase/kds";
 
 export default function KDSPage() {
-  const router = useRouter();
-  const socket = useSocket(SOCKET_ROOMS.KDS);
-
   const [tickets, setTickets] = useState<OrderDTO[]>([]);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [voidTarget, setVoidTarget] = useState<OrderItemDTO | null>(null);
 
   const loadTickets = useCallback(async () => {
     try {
-      const res = await fetch("/api/kds/tickets");
-      const data = await res.json();
-      if (data.tickets) {
-        setTickets(data.tickets);
-      }
+      const data = await getKDSTickets();
+      setTickets(data);
     } catch (e) {
-      console.error(e);
+      console.error("KDS loadTickets error:", e);
     }
   }, []);
 
@@ -36,57 +29,26 @@ export default function KDSPage() {
     loadTickets();
   }, [loadTickets]);
 
-  useEffect(() => {
-    if (!socket) return;
-
-    socket.on(SOCKET_EVENTS.ORDER_CREATED, () => {
+  // Real-time kitchen queue stream directly from Supabase
+  useSupabaseRealtime(["Order", "OrderItem"], (payload) => {
+    if (payload?.eventType === "INSERT") {
       if (soundEnabled) playAlertSound("new_order");
-      loadTickets();
-    });
-
-    socket.on(SOCKET_EVENTS.ORDER_ADDON_ADDED, () => {
-      if (soundEnabled) playAlertSound("addon");
-      loadTickets();
-    });
-
-    socket.on(SOCKET_EVENTS.ORDER_ITEM_STATUS_UPDATED, () => loadTickets());
-    socket.on(SOCKET_EVENTS.ORDER_ITEM_VOIDED, () => loadTickets());
-    socket.on(SOCKET_EVENTS.KDS_TICKET_BUMPED, () => loadTickets());
-
-    return () => {
-      socket.off(SOCKET_EVENTS.ORDER_CREATED);
-      socket.off(SOCKET_EVENTS.ORDER_ADDON_ADDED);
-      socket.off(SOCKET_EVENTS.ORDER_ITEM_STATUS_UPDATED);
-      socket.off(SOCKET_EVENTS.ORDER_ITEM_VOIDED);
-      socket.off(SOCKET_EVENTS.KDS_TICKET_BUMPED);
-    };
-  }, [socket, soundEnabled, loadTickets]);
+    }
+    loadTickets();
+  });
 
   const handleItemStatusChange = async (itemId: string, newStatus: ItemStatus) => {
-    await fetch(`/api/orders/items/${itemId}/status`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: newStatus }),
-    });
+    await updateItemStatus(itemId, newStatus);
     loadTickets();
   };
 
   const handleBumpTicket = async (orderId: string) => {
-    await fetch("/api/kds/tickets", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ orderId }),
-    });
+    await bumpKDSTicket(orderId);
     loadTickets();
   };
 
   const handleConfirmVoid = async (itemId: string, pin: string, reason: string) => {
-    const res = await fetch(`/api/orders/items/${itemId}/void`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ pin, reason }),
-    });
-    if (!res.ok) throw new Error((await res.json()).error || "Void failed");
+    await voidOrderItem(itemId, pin, reason);
     loadTickets();
   };
 
@@ -115,10 +77,10 @@ export default function KDSPage() {
       <main className="flex-1 p-3 sm:p-5 max-w-5xl mx-auto w-full">
         {tickets.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-80 text-slate-500 space-y-3">
-            <div className="w-16 h-16 rounded-2xl bg-[#181B20] border border-[#262A33] flex items-center justify-center text-slate-400">
+            <div className="w-16 h-16 rounded-2xl bg-white border border-slate-200 flex items-center justify-center text-slate-400 shadow-sm">
               <ChefHat className="w-8 h-8 text-amber-500" strokeWidth={1.75} />
             </div>
-            <p className="text-base font-bold text-slate-200">No active tickets in queue</p>
+            <p className="text-base font-bold text-slate-800">No active tickets in queue</p>
             <p className="text-xs text-slate-500">Orders placed by servers appear here in real time.</p>
           </div>
         ) : (

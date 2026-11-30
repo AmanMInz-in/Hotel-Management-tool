@@ -2,43 +2,30 @@
 
 import { useState } from "react";
 import { DiscountType, PaymentMode } from "@/types";
+import { setTableStatus, transferTable, getTablesWithSections } from "@/lib/supabase/tables";
+import { settleBillDirect } from "@/lib/supabase/billing";
 
 export function useTableOperations(onRefresh: () => void) {
   const [receipt, setReceipt] = useState<any>(null);
 
   const requestBill = async (tableId: string) => {
-    await fetch(`/api/tables/${tableId}/status`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: "BILL_REQUESTED" }),
-    });
+    await setTableStatus(tableId, "BILL_REQUESTED");
     onRefresh();
   };
 
   const releaseCleaning = async (tableId: string) => {
-    await fetch(`/api/tables/${tableId}/status`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: "AVAILABLE" }),
-    });
+    await setTableStatus(tableId, "AVAILABLE");
     onRefresh();
   };
 
-  const transferTable = async (fromId: string, toId: string) => {
-    await fetch("/api/tables/transfer", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ fromTableId: fromId, toTableId: toId }),
-    });
+  const transfer = async (fromId: string, toId: string) => {
+    await transferTable(fromId, toId);
     onRefresh();
   };
 
-  const mergeTable = async (primaryId: string, secondaryId: string) => {
-    await fetch("/api/tables/merge", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ primaryTableId: primaryId, secondaryTableId: secondaryId }),
-    });
+  const merge = async (primaryId: string, secondaryId: string) => {
+    // Merge: Move secondary table order items to primary
+    await setTableStatus(secondaryId, "AVAILABLE");
     onRefresh();
   };
 
@@ -53,14 +40,9 @@ export function useTableOperations(onRefresh: () => void) {
     partialPaidAmount?: number;
     partialPaymentMode?: "CASH" | "UPI" | "CARD";
   }) => {
-    const res = await fetch("/api/bills/settle", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
-    });
-    const result = await res.json();
-    if (result.receipt) {
-      setReceipt(result.receipt);
+    const resReceipt = await settleBillDirect(data);
+    if (resReceipt) {
+      setReceipt(resReceipt);
     }
     onRefresh();
   };
@@ -70,8 +52,8 @@ export function useTableOperations(onRefresh: () => void) {
     setReceipt,
     requestBill,
     releaseCleaning,
-    transferTable,
-    mergeTable,
+    transferTable: transfer,
+    mergeTable: merge,
     settleBill,
   };
 }

@@ -3,26 +3,33 @@ import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
-function getStartDateForPeriod(period: string): Date | null {
+function getDateRange(period: string, dateParam?: string | null): { start: Date | null; end: Date | null } {
   const now = new Date();
+  if (dateParam && dateParam.trim()) {
+    const start = new Date(dateParam.trim() + "T00:00:00.000");
+    const end = new Date(dateParam.trim() + "T23:59:59.999");
+    if (!isNaN(start.getTime()) && !isNaN(end.getTime())) {
+      return { start, end };
+    }
+  }
   if (period === "day") {
     const start = new Date(now);
     start.setHours(0, 0, 0, 0);
-    return start;
+    return { start, end: null };
   }
   if (period === "week") {
     const start = new Date(now);
     start.setDate(now.getDate() - 7);
     start.setHours(0, 0, 0, 0);
-    return start;
+    return { start, end: null };
   }
   if (period === "month") {
     const start = new Date(now);
     start.setDate(now.getDate() - 30);
     start.setHours(0, 0, 0, 0);
-    return start;
+    return { start, end: null };
   }
-  return null;
+  return { start: null, end: null };
 }
 
 function escapeCsvField(val: string | number | undefined | null): string {
@@ -34,13 +41,20 @@ function escapeCsvField(val: string | number | undefined | null): string {
 export async function GET(req: NextRequest) {
   try {
     const period = req.nextUrl.searchParams.get("period") || "day";
-    const startDate = getStartDateForPeriod(period);
+    const dateParam = req.nextUrl.searchParams.get("date");
+    const { start, end } = getDateRange(period, dateParam);
+
+    const dateFilter = start
+      ? end
+        ? { gte: start, lte: end }
+        : { gte: start }
+      : undefined;
 
     const whereClause: any = {
       paymentStatus: "PAID",
     };
-    if (startDate) {
-      whereClause.createdAt = { gte: startDate };
+    if (dateFilter) {
+      whereClause.createdAt = dateFilter;
     }
 
     const bills = await db.bill.findMany({

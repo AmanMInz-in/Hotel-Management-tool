@@ -57,58 +57,30 @@ body {
 
 @media print {
   @page {
-    size: 80mm auto;
+    size: 85mm auto;
     margin: 0;
   }
 
-  /* Reset body and html for thermal POS roll width */
+  /* Reset body and html for 85mm thermal billing roll width */
   html, body {
     margin: 0 !important;
     padding: 0 !important;
     background: white !important;
     color: black !important;
-    width: 80mm !important;
-    min-width: 80mm !important;
-    max-width: 80mm !important;
+    width: 85mm !important;
+    min-width: 85mm !important;
+    max-width: 85mm !important;
     font-size: 11px !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
 
-  /* Hide everything on the page except the thermal slip */
-  body * {
-    visibility: hidden !important;
-  }
-
-  #thermal-receipt-slip,
-  #thermal-receipt-slip * {
-    visibility: visible !important;
-  }
-
-  #thermal-receipt-slip {
-    position: absolute !important;
-    left: 0 !important;
-    top: 0 !important;
-    width: 80mm !important;
-    max-width: 80mm !important;
-    box-sizing: border-box !important;
-    margin: 0 !important;
-    padding: 3mm 4mm !important;
-    border: none !important;
-    box-shadow: none !important;
-    background: white !important;
-    color: black !important;
-    display: block !important;
-  }
-
-  /* Strict omission of UI chrome, modal dialog headers, buttons, navigation */
+  /* Strict omission of UI buttons, chrome, navigation */
   .no-print,
   button,
   nav,
   header,
-  footer,
-  [aria-modal="true"] > div:first-child,
-  .fixed.inset-0 {
+  footer {
     display: none !important;
     visibility: hidden !important;
   }

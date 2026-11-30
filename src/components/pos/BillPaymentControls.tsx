@@ -5,6 +5,7 @@ import { Banknote, QrCode, CreditCard, BookUser } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { PaymentMode } from "@/types";
 import { formatCurrency } from "@/lib/utils";
+import { useRestaurantConfig } from "@/hooks/useRestaurantConfig";
 
 interface BillPaymentControlsProps {
   paymentMode: PaymentMode;
@@ -42,7 +43,8 @@ export const BillPaymentControls: React.FC<BillPaymentControlsProps> = ({
   const partialNum = parseFloat(partialPaidAmount) || 0;
   const remainingUdhari = Math.max(0, grandTotal - partialNum);
 
-  const upiPayload = `upi://pay?pa=fastnfresh@okicici&pn=Fast+N+Fresh+Cafe&am=${grandTotal.toFixed(2)}&cu=INR&tn=Fast+N+Fresh+Bill`;
+  const restaurantConfig = useRestaurantConfig();
+  const upiPayload = `upi://pay?pa=${encodeURIComponent(restaurantConfig.upiId)}&pn=${encodeURIComponent(restaurantConfig.upiName)}&am=${grandTotal.toFixed(2)}&cu=INR&tn=Fast+N+Fresh+Bill`;
 
   return (
     <div className="space-y-3">

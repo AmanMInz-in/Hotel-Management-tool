@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { Search } from "lucide-react";
-import { CategoryDTO, MenuItemDTO, RestaurantTableDTO, OrderItemDTO } from "@/types";
+import { CategoryDTO, RestaurantTableDTO, OrderItemDTO } from "@/types";
 import { CategoryNav } from "@/components/pos/CategoryNav";
 import { MenuItemCard } from "@/components/pos/MenuItemCard";
 import { OrderCartDrawer } from "@/components/pos/OrderCartDrawer";
@@ -13,6 +13,10 @@ import { BottomSheet } from "@/components/ui/BottomSheet";
 import { MobileAppBar } from "@/components/shared/MobileAppBar";
 import { useOrderCart } from "@/hooks/useOrderCart";
 import { formatCurrency } from "@/lib/utils";
+import { getTablesWithSections } from "@/lib/supabase/tables";
+import { getMenuCategories } from "@/lib/supabase/menu";
+import { createOrder, addOrderAddons } from "@/lib/supabase/orders";
+import { voidOrderItem } from "@/lib/supabase/kds";
 
 export default function OrderEntryPage() {
   const router = useRouter();
@@ -30,13 +34,15 @@ export default function OrderEntryPage() {
 
   const loadData = useCallback(async () => {
     try {
-      const [tRes, mRes] = await Promise.all([fetch("/api/tables"), fetch("/api/menu/categories")]);
-      const [tData, mData] = await Promise.all([tRes.json(), mRes.json()]);
-      const found = tData.tables?.find((t: RestaurantTableDTO) => t.id === tableId);
+      const [{ tables: allTables }, cats] = await Promise.all([
+        getTablesWithSections(),
+        getMenuCategories(),
+      ]);
+      const found = allTables.find((t) => t.id === tableId);
       if (found) setTable(found);
-      if (mData.categories) setCategories(mData.categories);
+      if (cats) setCategories(cats);
     } catch (e) {
-      console.error(e);
+      console.error("OrderEntryPage loadData error:", e);
     }
   }, [tableId]);
 
@@ -59,9 +65,11 @@ export default function OrderEntryPage() {
     if (cartItems.length === 0) return;
     setSubmitting(true);
     try {
-      const url = isAddon && table?.activeOrder ? `/api/orders/${table.activeOrder.id}/add-ons` : "/api/orders";
-      const body = isAddon && table?.activeOrder ? { items: cartItems } : { tableId, items: cartItems, orderNotes };
-      await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      if (isAddon && table?.activeOrder) {
+        await addOrderAddons(table.activeOrder.id, cartItems);
+      } else {
+        await createOrder(tableId, cartItems, orderNotes);
+      }
       clearCart();
       setMobileCartOpen(false);
       router.push("/pos");
@@ -71,13 +79,8 @@ export default function OrderEntryPage() {
   };
 
   const handleConfirmVoid = async (itemId: string, pin: string, reason: string) => {
-    const res = await fetch(`/api/orders/items/${itemId}/void`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ pin, reason }),
-    });
-    if (!res.ok) throw new Error((await res.json()).error || "Void failed");
-    loadData();
+    await voidOrderItem(itemId, pin, reason);
+    await loadData();
   };
 
   const cartCount = cartItems.reduce((s, i) => s + i.quantity, 0);

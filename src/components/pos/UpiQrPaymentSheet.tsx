@@ -6,6 +6,7 @@ import { CheckCircle2, QrCode } from "lucide-react";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { formatCurrency } from "@/lib/utils";
+import { useRestaurantConfig } from "@/hooks/useRestaurantConfig";
 
 interface UpiQrPaymentSheetProps {
   isOpen: boolean;
@@ -27,8 +28,8 @@ export const UpiQrPaymentSheet: React.FC<UpiQrPaymentSheetProps> = ({
 }) => {
   const [loading, setLoading] = useState(false);
 
-  // Standard India UPI Universal Intent URI
-  const upiPayload = `upi://pay?pa=grandbistro@okicici&pn=The+Grand+Bistro&am=${amount.toFixed(2)}&cu=INR&tn=Bill+Table+${tableNumber}`;
+  const restaurantConfig = useRestaurantConfig();
+  const upiPayload = `upi://pay?pa=${encodeURIComponent(restaurantConfig.upiId)}&pn=${encodeURIComponent(restaurantConfig.upiName)}&am=${amount.toFixed(2)}&cu=INR&tn=Bill+Table+${tableNumber}`;
 
   const handleConfirm = async () => {
     setLoading(true);

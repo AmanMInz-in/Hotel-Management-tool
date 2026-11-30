@@ -8,13 +8,12 @@ export async function PUT(
   try {
     const { id } = params;
     const body = await req.json();
-    const { name, role, password, pin, isActive } = body;
+    const { name, role, password, isActive } = body;
 
     const data: any = {};
     if (name !== undefined) data.name = name.trim();
     if (role !== undefined) data.role = role;
     if (password && password.trim()) data.passwordHash = password.trim();
-    if (pin !== undefined) data.pin = pin && pin.trim() ? pin.trim() : null;
     if (isActive !== undefined) data.isActive = Boolean(isActive);
 
     const updated = await db.user.update({
@@ -25,7 +24,6 @@ export async function PUT(
         name: true,
         email: true,
         role: true,
-        pin: true,
         isActive: true,
       },
     });
@@ -43,24 +41,29 @@ export async function DELETE(
 ) {
   try {
     const { id } = params;
-    // Don't delete master admin
     const target = await db.user.findUnique({ where: { id } });
     if (!target) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
-    if (target.role === "ADMIN") {
-      return NextResponse.json({ error: "Cannot delete Master Admin account" }, { status: 400 });
+    if (target.email === "fastnfresh") {
+      return NextResponse.json({ error: "Cannot delete primary Admin account" }, { status: 400 });
     }
 
-    // Soft delete / deactivate
-    await db.user.update({
-      where: { id },
-      data: { isActive: false },
-    });
+    const fallbackAdmin = await db.user.findFirst({ where: { email: "fastnfresh" } });
+    const fallbackId = fallbackAdmin?.id || target.id;
+
+    // Safely reassign any foreign key dependencies before deleting user
+    await db.$transaction([
+      db.order.updateMany({ where: { waiterId: id }, data: { waiterId: fallbackId } }),
+      db.bill.updateMany({ where: { cashierId: id }, data: { cashierId: fallbackId } }),
+      db.voidLog.deleteMany({ where: { authorizedById: id } }),
+      db.orderItem.updateMany({ where: { voidedById: id }, data: { voidedById: null } }),
+      db.user.delete({ where: { id } }),
+    ]);
 
     return NextResponse.json({ success: true });
   } catch (err) {
-    console.error("Failed to deactivate staff:", err);
-    return NextResponse.json({ error: "Failed to deactivate staff user" }, { status: 500 });
+    console.error("Failed to delete staff:", err);
+    return NextResponse.json({ error: "Failed to delete staff user" }, { status: 500 });
   }
 }

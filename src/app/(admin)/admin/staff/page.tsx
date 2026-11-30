@@ -2,21 +2,19 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { StaffManagementCard, StaffUser } from "@/components/admin/StaffManagementCard";
+import { getStaffList } from "@/lib/supabase/staff";
+import { useSupabaseRealtime } from "@/hooks/useSupabaseRealtime";
 
 export default function AdminStaffPage() {
   const [staff, setStaff] = useState<StaffUser[]>([]);
   const [loading, setLoading] = useState(true);
 
   const loadStaff = useCallback(async () => {
-    setLoading(true);
     try {
-      const res = await fetch("/api/admin/staff");
-      const data = await res.json();
-      if (data.staff) {
-        setStaff(data.staff);
-      }
+      const data = await getStaffList();
+      setStaff(data as StaffUser[]);
     } catch (err) {
-      console.error(err);
+      console.error("Failed to load staff list:", err);
     } finally {
       setLoading(false);
     }
@@ -25,6 +23,10 @@ export default function AdminStaffPage() {
   useEffect(() => {
     loadStaff();
   }, [loadStaff]);
+
+  useSupabaseRealtime(["User"], () => {
+    loadStaff();
+  });
 
   return (
     <div className="space-y-6">

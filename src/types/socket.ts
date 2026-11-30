@@ -79,6 +79,7 @@ export interface ServerToClientEvents {
     grandTotal: number;
     paymentMode: string;
   }) => void;
+  "config:updated": (data: any) => void;
 }
 
 export interface ClientToServerEvents {

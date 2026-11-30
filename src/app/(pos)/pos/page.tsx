@@ -14,14 +14,13 @@ import { ReceiptPrintView } from "@/components/shared/ReceiptPrintView";
 import { MobileAppBar } from "@/components/shared/MobileAppBar";
 import { MobileBottomNav } from "@/components/shared/MobileBottomNav";
 import { playAlertSound } from "@/components/shared/AudioAlerts";
-import { useSocket } from "@/hooks/useSocket";
+import { useSupabaseRealtime } from "@/hooks/useSupabaseRealtime";
 import { useTableOperations } from "@/hooks/useTableOperations";
-import { SOCKET_ROOMS, SOCKET_EVENTS } from "@/server/events";
+import { getTablesWithSections } from "@/lib/supabase/tables";
+import { cancelOrder } from "@/lib/supabase/orders";
 
 export default function WaiterPOSPage() {
   const router = useRouter();
-  const socket = useSocket(SOCKET_ROOMS.WAITERS);
-
   const [sections, setSections] = useState<SectionDTO[]>([]);
   const [tables, setTables] = useState<RestaurantTableDTO[]>([]);
   const [selectedTable, setSelectedTable] = useState<RestaurantTableDTO | null>(null);
@@ -31,26 +30,18 @@ export default function WaiterPOSPage() {
 
   const loadData = useCallback(async () => {
     try {
-      const res = await fetch("/api/tables");
-      const data = await res.json();
-      if (data.sections && data.tables) {
-        setSections(data.sections);
-        setTables(data.tables);
-      }
+      const data = await getTablesWithSections();
+      setSections(data.sections);
+      setTables(data.tables);
     } catch (e) {
-      console.error(e);
+      console.error("Failed to load tables:", e);
     }
   }, []);
 
   const ops = useTableOperations(loadData);
 
   const handleConfirmCancelOrder = async (orderId: string, reason: string) => {
-    const res = await fetch(`/api/orders/${orderId}/cancel`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ reason }),
-    });
-    if (!res.ok) throw new Error((await res.json()).error || "Failed to cancel order");
+    await cancelOrder(orderId, reason);
     await loadData();
   };
 
@@ -58,32 +49,17 @@ export default function WaiterPOSPage() {
     loadData();
   }, [loadData]);
 
-  useEffect(() => {
-    if (!socket) return;
-
-    socket.on(SOCKET_EVENTS.TABLE_STATUS_CHANGED, () => loadData());
-    socket.on(SOCKET_EVENTS.TABLE_TRANSFERRED, () => loadData());
-    socket.on(SOCKET_EVENTS.TABLE_MERGED, () => loadData());
-    socket.on(SOCKET_EVENTS.BILL_SETTLED, () => loadData());
-    socket.on(SOCKET_EVENTS.KDS_TICKET_BUMPED, () => loadData());
-
-    socket.on(SOCKET_EVENTS.ORDER_ITEM_STATUS_UPDATED, (data) => {
-      if (data.status === "READY_TO_SERVE") {
+  // Real-time table and order sync across all devices
+  useSupabaseRealtime(
+    ["RestaurantTable", "Order", "OrderItem", "Bill", "MenuItem"],
+    (payload) => {
+      if (payload?.table === "OrderItem" && payload?.new?.status === "READY_TO_SERVE") {
         playAlertSound("ready_to_serve");
-        setReadyNotification(`Table ${data.tableNumber}: ${data.itemName} READY`);
+        setReadyNotification("An item is READY TO SERVE in kitchen!");
       }
       loadData();
-    });
-
-    return () => {
-      socket.off(SOCKET_EVENTS.TABLE_STATUS_CHANGED);
-      socket.off(SOCKET_EVENTS.TABLE_TRANSFERRED);
-      socket.off(SOCKET_EVENTS.TABLE_MERGED);
-      socket.off(SOCKET_EVENTS.BILL_SETTLED);
-      socket.off(SOCKET_EVENTS.KDS_TICKET_BUMPED);
-      socket.off(SOCKET_EVENTS.ORDER_ITEM_STATUS_UPDATED);
-    };
-  }, [socket, loadData]);
+    }
+  );
 
   const handleTableClick = (table: RestaurantTableDTO) => {
     setSelectedTable(table);
@@ -92,7 +68,6 @@ export default function WaiterPOSPage() {
 
   return (
     <div className="min-h-[100dvh] bg-[#F8FAFC] flex flex-col pb-20 select-none">
-      {/* Native Compact Top App Bar */}
       <MobileAppBar
         title="Fast N Fresh Cafe"
         subtitle="Floor Tables • Waiter POS"
@@ -100,7 +75,6 @@ export default function WaiterPOSPage() {
         showBack={false}
       />
 
-      {/* Real-time Order Ready Banner */}
       {readyNotification && (
         <div
           id="ready-to-serve-alert"
@@ -119,12 +93,10 @@ export default function WaiterPOSPage() {
         </div>
       )}
 
-      {/* Main Floor Matrix */}
       <main className="flex-1 p-3 sm:p-5 max-w-4xl mx-auto w-full">
         <TableGrid sections={sections} tables={tables} onSelectTable={handleTableClick} />
       </main>
 
-      {/* Native Bottom Sheets */}
       <TableActionModal
         isOpen={activeModal === "action"}
         onClose={() => setActiveModal(null)}
@@ -181,7 +153,6 @@ export default function WaiterPOSPage() {
         />
       )}
 
-      {/* Fixed Native Bottom Navigation */}
       <MobileBottomNav role="WAITER" readyCount={readyNotification ? 1 : 0} />
     </div>
   );

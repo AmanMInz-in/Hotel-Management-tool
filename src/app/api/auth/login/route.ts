@@ -16,16 +16,11 @@ export async function POST(req: Request) {
     }
 
     const body = await req.json();
-    const { email, password, pin, quickRole } = body;
+    const { email, password, pin } = body;
 
     let user = null;
 
-    if (quickRole) {
-      // One-click demo sign-in by role
-      user = await db.user.findFirst({
-        where: { role: quickRole, isActive: true },
-      });
-    } else if (email && password) {
+    if (email && password) {
       user = await db.user.findFirst({
         where: { email: email.trim().toLowerCase(), passwordHash: password, isActive: true },
       });
@@ -36,7 +31,7 @@ export async function POST(req: Request) {
     }
 
     if (!user) {
-      return NextResponse.json({ error: "Invalid credentials or PIN" }, { status: 401 });
+      return NextResponse.json({ error: "Invalid login credentials or PIN" }, { status: 401 });
     }
 
     // Success: reset rate limiter for this client

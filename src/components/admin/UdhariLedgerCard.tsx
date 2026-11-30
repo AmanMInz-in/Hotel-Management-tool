@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { BookUser, CheckCircle, Phone, Calendar } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
+import { settleUdhariPayment } from "@/lib/supabase/udhari";
 
 export interface UdhariRecord {
   id: string;
@@ -44,16 +45,7 @@ export const UdhariLedgerCard: React.FC<UdhariLedgerCardProps> = ({ records, tot
   const handleSettle = async (billId: string) => {
     setLoading(true);
     try {
-      const res = await fetch("/api/admin/udhari/settle", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          billId,
-          paymentMode: selectedMode,
-          paymentAmount: parseFloat(paymentAmount) || undefined,
-        }),
-      });
-      if (!res.ok) throw new Error("Failed to process payment");
+      await settleUdhariPayment(billId, selectedMode, parseFloat(paymentAmount) || undefined);
       setSettlingId(null);
       onRefresh();
     } catch (e: any) {
@@ -72,119 +64,115 @@ export const UdhariLedgerCard: React.FC<UdhariLedgerCardProps> = ({ records, tot
           </div>
           <div>
             <h2 className="text-sm font-black text-slate-900">Customer Udhari Ledger (Credit)</h2>
-            <p className="text-xs text-slate-500">
-              Admin Only • {pendingRecords.length} accounts with pending balance
-            </p>
+            <p className="text-xs text-slate-500">Admin Only • {pendingRecords.length} accounts with pending balance</p>
           </div>
         </div>
 
-        <div className="bg-amber-50 border border-amber-200 rounded-xl px-3 py-1.5 flex items-center space-x-2 self-start sm:self-auto">
-          <span className="text-[11px] font-bold text-amber-800 uppercase">Total Outstanding:</span>
-          <span className="text-sm font-black font-mono text-amber-950 tabular-nums">
+        <div className="flex items-center space-x-2">
+          <span className="text-xs text-slate-500 font-medium">Total Credit Out:</span>
+          <span className="text-sm font-black font-mono text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-xl">
             {formatCurrency(totalUdhari)}
           </span>
         </div>
       </div>
 
       {pendingRecords.length === 0 ? (
-        <div className="py-8 text-center text-slate-400 text-xs font-medium">
-          Zero pending Udhari bills! All customer credits are settled.
+        <div className="p-8 text-center bg-slate-50 border border-dashed border-slate-200 rounded-xl space-y-2">
+          <p className="text-sm font-bold text-slate-700">No Pending Udhari</p>
+          <p className="text-xs text-slate-500">All customer tabs and credit bills are settled.</p>
         </div>
       ) : (
-        <div className="space-y-2.5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {pendingRecords.map((r) => {
+            const remaining = r.remainingBalance !== undefined ? r.remainingBalance : r.grandTotal;
             const paid = r.paidAmount || 0;
-            const balance = r.remainingBalance !== undefined ? r.remainingBalance : r.grandTotal;
-            const isPartial = r.paymentStatus === "PARTIAL_UDHARI" || paid > 0;
+            const isSettlingThis = settlingId === r.id;
 
             return (
-              <div
-                key={r.id}
-                className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-100/70 transition-colors"
-              >
-                <div className="space-y-1">
-                  <div className="flex items-center space-x-2">
-                    <span className="text-sm font-black text-slate-900">{r.customerName}</span>
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                        isPartial
-                          ? "bg-blue-50 text-blue-800 border-blue-200"
-                          : "bg-amber-100 text-amber-800 border-amber-300"
-                      }`}
-                    >
-                      {isPartial ? "Partially Paid" : "Full Credit"}
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+              <div key={r.id} className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900">{r.customerName}</h3>
                     {r.customerPhone && (
-                      <span className="flex items-center space-x-1 font-mono">
-                        <Phone className="w-3 h-3 text-slate-400" />
-                        <span>{r.customerPhone}</span>
-                      </span>
+                      <p className="text-xs text-slate-500 flex items-center mt-0.5">
+                        <Phone className="w-3 h-3 mr-1 text-slate-400" />
+                        <span className="font-mono">{r.customerPhone}</span>
+                      </p>
                     )}
-                    <span>Table {r.tableNumber}</span>
-                    <span className="font-mono">{r.billNumber}</span>
-                    <span className="flex items-center space-x-1">
-                      <Calendar className="w-3 h-3 text-slate-400" />
-                      <span>{new Date(r.createdAt).toLocaleDateString()}</span>
-                    </span>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-xs font-mono font-bold text-slate-900 block">{r.billNumber}</span>
+                    <span className="text-[10px] text-slate-500">Table: {r.tableNumber}</span>
                   </div>
                 </div>
 
-                <div className="flex flex-col sm:flex-row sm:items-center gap-2 self-end sm:self-auto">
-                  <div className="text-right">
-                    <div className="text-xs text-slate-500">
-                      Bill: <span className="font-mono">{formatCurrency(r.grandTotal)}</span>
-                      {paid > 0 && <span> • Paid: <span className="font-mono text-emerald-700">{formatCurrency(paid)}</span></span>}
-                    </div>
-                    <div className="text-base font-black font-mono text-amber-900 tabular-nums">
-                      Due: {formatCurrency(balance)}
-                    </div>
+                <div className="p-2 bg-white rounded-lg border border-slate-200 flex justify-between items-center text-xs">
+                  <div>
+                    <span className="text-[10px] text-slate-500 block uppercase font-bold">Total Bill</span>
+                    <span className="font-mono font-bold text-slate-700">{formatCurrency(r.grandTotal)}</span>
                   </div>
+                  <div>
+                    <span className="text-[10px] text-slate-500 block uppercase font-bold">Paid So Far</span>
+                    <span className="font-mono font-bold text-emerald-700">{formatCurrency(paid)}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-amber-700 block uppercase font-bold">Balance Due</span>
+                    <span className="font-mono font-bold text-amber-800">{formatCurrency(remaining)}</span>
+                  </div>
+                </div>
 
-                  {settlingId === r.id ? (
-                    <div className="flex flex-wrap items-center gap-1.5 bg-white p-2 rounded-xl border border-slate-300 shadow-sm animate-in fade-in">
+                {isSettlingThis ? (
+                  <div className="p-2.5 bg-amber-50/80 border border-amber-300 rounded-xl space-y-2">
+                    <div className="flex items-center space-x-2">
                       <input
                         type="number"
                         value={paymentAmount}
                         onChange={(e) => setPaymentAmount(e.target.value)}
                         placeholder="Amount"
-                        max={balance}
-                        className="w-20 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 font-bold font-mono text-slate-900"
+                        max={remaining}
+                        className="w-1/2 px-2.5 py-1.5 text-xs bg-white border border-amber-300 rounded-lg font-mono font-bold text-slate-900"
                       />
                       <select
                         value={selectedMode}
                         onChange={(e) => setSelectedMode(e.target.value)}
-                        className="text-xs bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 font-bold text-slate-700"
+                        className="w-1/2 px-2.5 py-1.5 text-xs bg-white border border-amber-300 rounded-lg font-bold text-slate-900"
                       >
                         <option value="CASH">Cash</option>
                         <option value="UPI">UPI</option>
                         <option value="CARD">Card</option>
                       </select>
+                    </div>
+                    <div className="flex space-x-2">
                       <button
                         onClick={() => handleSettle(r.id)}
                         disabled={loading}
-                        className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-lg transition-colors"
+                        className="flex-1 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-lg disabled:opacity-50"
                       >
-                        {loading ? "..." : "Collect"}
+                        {loading ? "Saving..." : "Confirm Payment"}
                       </button>
                       <button
                         onClick={() => setSettlingId(null)}
-                        className="px-1.5 py-1 text-xs text-slate-400 hover:text-slate-800"
+                        className="px-2.5 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs rounded-lg"
                       >
-                        ✕
+                        Cancel
                       </button>
                     </div>
-                  ) : (
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between pt-1">
+                    <span className="text-[10px] text-slate-400 flex items-center">
+                      <Calendar className="w-3 h-3 mr-1" />
+                      {new Date(r.createdAt).toLocaleDateString()}
+                    </span>
                     <button
                       onClick={() => startSettling(r)}
-                      className="px-3 py-1.5 bg-white border border-slate-200 hover:border-emerald-500 text-emerald-700 hover:bg-emerald-50 font-bold text-xs rounded-xl shadow-xs flex items-center space-x-1 transition-all"
+                      className="px-3 py-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-lg shadow-xs flex items-center space-x-1"
                     >
-                      <CheckCircle className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>Collect Payment</span>
+                      <CheckCircle className="w-3 h-3 mr-1" />
+                      <span>Record Payment</span>
                     </button>
-                  )}
-                </div>
+                  </div>
+                )}
               </div>
             );
           })}

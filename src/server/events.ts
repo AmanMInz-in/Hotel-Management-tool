@@ -16,4 +16,5 @@ export const SOCKET_EVENTS = {
   KDS_TICKET_BUMPED: "kds:ticket_bumped",
   BILL_REQUESTED: "bill:requested",
   BILL_SETTLED: "bill:settled",
+  CONFIG_UPDATED: "config:updated",
 } as const;

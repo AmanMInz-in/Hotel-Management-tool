@@ -10,7 +10,6 @@ export async function GET() {
         name: true,
         email: true,
         role: true,
-        pin: true,
         isActive: true,
         createdAt: true,
       },
@@ -26,7 +25,7 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const { name, loginId, role, password, pin } = body;
+    const { name, loginId, role, password } = body;
 
     if (!name || !name.trim()) {
       return NextResponse.json({ error: "Staff Name is required" }, { status: 400 });
@@ -58,7 +57,6 @@ export async function POST(req: Request) {
         email: cleanEmail,
         passwordHash: password.trim(),
         role,
-        pin: pin && pin.trim() ? pin.trim() : null,
         isActive: true,
       },
     });
@@ -70,7 +68,6 @@ export async function POST(req: Request) {
         name: newUser.name,
         email: newUser.email,
         role: newUser.role,
-        pin: newUser.pin,
         isActive: newUser.isActive,
       },
     });

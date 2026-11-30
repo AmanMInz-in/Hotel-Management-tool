@@ -1,8 +1,9 @@
 "use client";
 
 import React from "react";
-import { ArrowLeft, Wifi, LogOut } from "lucide-react";
+import { ArrowLeft, LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { logoutUser } from "@/lib/supabase/auth";
 
 interface MobileAppBarProps {
   title: string;
@@ -23,13 +24,9 @@ export const MobileAppBar: React.FC<MobileAppBarProps> = ({
 }) => {
   const router = useRouter();
 
-  const handleLogout = async () => {
-    try {
-      await fetch("/api/auth/logout", { method: "POST" });
-      router.push("/login");
-    } catch {
-      router.push("/login");
-    }
+  const handleLogout = () => {
+    logoutUser();
+    router.push("/login");
   };
 
   return (
@@ -57,20 +54,17 @@ export const MobileAppBar: React.FC<MobileAppBarProps> = ({
       </div>
 
       <div className="flex items-center space-x-2 shrink-0">
-        {/* Live POS Sync Dot */}
         <div className="flex items-center space-x-1.5 px-2 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[10px] font-bold text-emerald-800">
           <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-          <span className="hidden xs:inline">Online</span>
+          <span className="hidden xs:inline">Supabase Live</span>
         </div>
 
-        {/* Role Tag */}
         {roleBadge && (
           <span className="text-[10px] font-bold uppercase px-2 py-1 rounded-lg bg-amber-50 border border-amber-300 text-amber-800">
             {roleBadge}
           </span>
         )}
 
-        {/* Custom Action or Quick Logout */}
         {rightAction ? (
           rightAction
         ) : (

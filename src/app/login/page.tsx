@@ -2,31 +2,24 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ShieldCheck, UtensilsCrossed, ChefHat, KeyRound, ArrowRight } from "lucide-react";
+import { KeyRound, Shield, User, Lock } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { TouchPinPad } from "@/components/login/TouchPinPad";
+import { loginWithCredentials } from "@/lib/supabase/auth";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [tab, setTab] = useState<"quick" | "pin" | "email">("quick");
-  const [pin, setPin] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const executeLogin = async (payload: object) => {
+  const executeLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
     setError("");
     setLoading(true);
     try {
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Authentication failed");
-      router.push(data.redirectUrl);
+      const { redirectUrl } = await loginWithCredentials(email, password);
+      router.push(redirectUrl);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Authentication failed");
     } finally {
@@ -34,142 +27,75 @@ export default function LoginPage() {
     }
   };
 
-  const handlePinKey = (val: string) => {
-    if (pin.length < 4) {
-      const next = pin + val;
-      setPin(next);
-      setError("");
-      if (next.length === 4) executeLogin({ pin: next });
-    }
-  };
-
   return (
-    <div
-      className="relative min-h-screen flex flex-col justify-center items-center p-4 overflow-hidden bg-cover bg-center bg-no-repeat bg-fixed"
-      style={{ backgroundImage: "url('/assets/bg.jpg')" }}
-    >
-      {/* Semi-transparent dark overlay to emphasize the login card while keeping the warm ambiance */}
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px] pointer-events-none z-0" />
-
-      <div className="w-full max-w-md bg-[#181B20]/95 backdrop-blur-md border border-[#262A33] rounded-2xl p-6 sm:p-8 space-y-6 shadow-2xl relative z-10">
-        {/* Terminal Header */}
-        <div className="text-center space-y-1">
-          <span className="text-[11px] font-bold tracking-widest uppercase text-amber-500/90">
-            Touch POS &amp; Kitchen Management System
-          </span>
-          <h1 className="text-2xl font-black text-slate-100 tracking-tight">Fast N Fresh Cafe</h1>
-          <p className="text-xs text-slate-400">Staff Terminal Sign-In</p>
-        </div>
-
-        {/* Tab Selector */}
-        <div className="grid grid-cols-3 gap-1 bg-[#0F1115] p-1 rounded-xl border border-[#262A33]">
-          {[
-            { id: "quick", label: "Quick Roles" },
-            { id: "pin", label: "PIN Code" },
-            { id: "email", label: "Credentials" },
-          ].map((t) => (
-            <button
-              key={t.id}
-              onClick={() => {
-                setTab(t.id as any);
-                setError("");
-              }}
-              className={`py-2 text-xs font-bold rounded-lg transition-colors min-h-[40px] ${
-                tab === t.id
-                  ? "bg-amber-500 text-slate-950 font-black shadow-sm"
-                  : "text-slate-400 hover:text-slate-200"
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
+    <div className="min-h-screen bg-[#F8FAFC] flex flex-col justify-center items-center p-4 sm:p-6 select-none">
+      <div className="w-full max-w-md bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 space-y-6 shadow-xl relative">
+        <div className="text-center space-y-2">
+          <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-bold uppercase tracking-wider">
+            <Shield className="w-3.5 h-3.5 text-amber-600" />
+            <span>POS &amp; Kitchen Management</span>
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+            Fast N Fresh Cafe
+          </h1>
+          <p className="text-xs text-slate-500 font-medium">
+            Staff Terminal Sign-In
+          </p>
         </div>
 
         {error && (
-          <div className="p-3 bg-rose-950/40 border border-rose-800/40 text-rose-400 text-xs font-bold text-center rounded-xl">
+          <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold text-center rounded-xl animate-in fade-in">
             {error}
           </div>
         )}
 
-        {/* Tab 1: One-Tap Quick Role Cards */}
-        {tab === "quick" && (
-          <div className="space-y-2.5">
-            {[
-              { role: "ADMIN", title: "Master Admin", desc: "Configuration & Reports", icon: ShieldCheck },
-              { role: "WAITER", title: "Captain Waiter", desc: "Floor Grid & Billing", icon: UtensilsCrossed },
-              { role: "KITCHEN", title: "Chef / Kitchen Staff", desc: "Kitchen Queue Stream", icon: ChefHat },
-            ].map(({ role, title, desc, icon: Icon }) => (
-              <button
-                key={role}
-                onClick={() => executeLogin({ quickRole: role })}
-                disabled={loading}
-                className="w-full flex items-center justify-between p-3.5 bg-[#0F1115] hover:bg-[#22262E] border border-[#262A33] hover:border-amber-500/40 rounded-xl transition-all text-left min-h-[56px] active:scale-[0.99]"
-              >
-                <div className="flex items-center space-x-3">
-                  <div className="w-10 h-10 rounded-lg bg-[#181B20] border border-[#262A33] flex items-center justify-center text-slate-300">
-                    <Icon className="w-5 h-5 text-amber-500" strokeWidth={1.75} />
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-bold text-slate-100">{title}</h4>
-                    <p className="text-xs text-slate-400">{desc}</p>
-                  </div>
-                </div>
-                <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-amber-400" strokeWidth={1.75} />
-              </button>
-            ))}
-          </div>
-        )}
-
-        {/* Tab 2: Touch PIN Pad */}
-        {tab === "pin" && (
-          <TouchPinPad
-            pin={pin}
-            onKey={handlePinKey}
-            onClear={() => setPin("")}
-            onBackspace={() => setPin((p) => p.slice(0, -1))}
-          />
-        )}
-
-        {/* Tab 3: Standard Credentials */}
-        {tab === "email" && (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              executeLogin({ email, password });
-            }}
-            className="space-y-4"
-          >
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">
-                Login ID or Email
-              </label>
+        <form onSubmit={executeLogin} className="space-y-4">
+          <div>
+            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+              Login ID
+            </label>
+            <div className="relative">
               <input
                 id="login-id-input"
                 type="text"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="e.g. waiter1 or admin@restaurant.com"
+                placeholder="e.g. fastnfresh, waiter, or kitchen"
                 required
-                className="w-full px-4 py-3 bg-[#0F1115] border border-[#262A33] rounded-xl text-white text-sm focus:outline-none focus:border-amber-500/60 min-h-[48px]"
+                className="w-full pl-10 pr-3.5 py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 text-sm focus:bg-white focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 min-h-[48px] shadow-xs"
               />
+              <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">Password</label>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+              Password
+            </label>
+            <div className="relative">
               <input
+                id="password-input"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
                 required
-                className="w-full px-4 py-3 bg-[#0F1115] border border-[#262A33] rounded-xl text-white text-sm focus:outline-none focus:border-amber-500/60 min-h-[48px]"
+                className="w-full pl-10 pr-3.5 py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 text-sm focus:bg-white focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 min-h-[48px] shadow-xs"
               />
+              <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             </div>
-            <Button type="submit" variant="primary" isLoading={loading} className="w-full">
-              <KeyRound className="w-4 h-4 mr-2" strokeWidth={1.75} />
-              Sign In
-            </Button>
-          </form>
-        )}
+          </div>
+
+          <Button
+            type="submit"
+            variant="primary"
+            isLoading={loading}
+            className="w-full min-h-[50px] font-bold text-sm shadow-md"
+          >
+            <KeyRound className="w-4 h-4 mr-2" strokeWidth={2} />
+            <span>Sign In to Terminal</span>
+          </Button>
+        </form>
       </div>
     </div>
   );

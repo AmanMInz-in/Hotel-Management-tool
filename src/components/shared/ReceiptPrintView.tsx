@@ -5,6 +5,8 @@ import { Printer, Check } from "lucide-react";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { formatCurrency } from "@/lib/utils";
+import { printThermal85mmReceipt } from "@/lib/thermal-printer";
+import { useRestaurantConfig } from "@/hooks/useRestaurantConfig";
 
 export interface ReceiptData {
   billNumber: string;
@@ -36,10 +38,11 @@ export const ReceiptPrintView: React.FC<ReceiptPrintViewProps> = ({
   onClose,
   receiptData,
 }) => {
+  const restaurantConfig = useRestaurantConfig();
   if (!receiptData) return null;
 
   const handlePrint = () => {
-    window.print();
+    printThermal85mmReceipt(receiptData, restaurantConfig);
   };
 
   const hasPartialUdhari =
@@ -52,21 +55,21 @@ export const ReceiptPrintView: React.FC<ReceiptPrintViewProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       title="Settlement Receipt"
-      description="Thermal slip receipt & customer voucher."
+      description="85mm thermal billing slip & customer voucher."
     >
       <div className="space-y-4">
-        {/* Thermal Slip Receipt (Only this prints) */}
+        {/* Thermal Slip Receipt Preview */}
         <div
           id="thermal-receipt-slip"
-          className="bg-white text-black p-4 rounded-lg font-mono text-xs space-y-2.5 leading-relaxed border border-slate-200"
+          className="bg-white text-black p-4 rounded-lg font-mono text-xs space-y-2.5 leading-relaxed border border-slate-200 max-w-[85mm] mx-auto shadow-inner"
         >
           {/* Header */}
           <div className="text-center border-b border-dashed border-gray-500 pb-2.5">
             <h4 className="text-sm font-black tracking-wider uppercase">
-              Fast N Fresh Cafe
+              {restaurantConfig.name}
             </h4>
-            <p className="text-[10px] text-gray-700">Fresh Food &amp; Beverages</p>
-            <p className="text-[10px] text-gray-600">GSTIN: 07AAAAA0000A1Z5</p>
+            <p className="text-[10px] text-gray-700">{restaurantConfig.tagline}</p>
+            <p className="text-[10px] text-gray-600">GSTIN: {restaurantConfig.gstin} {restaurantConfig.phone ? `• Tel: ${restaurantConfig.phone}` : ""}</p>
           </div>
 
           {/* Metadata */}

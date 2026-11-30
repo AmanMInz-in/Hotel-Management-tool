@@ -3,17 +3,17 @@
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { UserDTO } from "@/types";
+import { getCurrentUser, logoutUser } from "@/lib/supabase/auth";
 
 export function useAuth() {
   const [user, setUser] = useState<UserDTO | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
-  const checkUser = useCallback(async () => {
+  const checkUser = useCallback(() => {
     try {
-      const res = await fetch("/api/auth/me");
-      const data = await res.json();
-      setUser(data.user);
+      const u = getCurrentUser();
+      setUser(u);
     } catch {
       setUser(null);
     } finally {
@@ -25,8 +25,8 @@ export function useAuth() {
     checkUser();
   }, [checkUser]);
 
-  const logout = async () => {
-    await fetch("/api/auth/logout", { method: "POST" });
+  const logout = () => {
+    logoutUser();
     setUser(null);
     router.push("/login");
   };

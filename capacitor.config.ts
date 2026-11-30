@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.grandbistro.pos',
-  appName: 'Grand Bistro POS',
+  appId: 'com.fastnfresh.pos',
+  appName: 'Fast N Fresh Cafe POS',
   webDir: 'public'
 };
 
