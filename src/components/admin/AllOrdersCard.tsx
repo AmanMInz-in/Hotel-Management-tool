@@ -140,7 +140,9 @@ export const AllOrdersCard: React.FC<AllOrdersCardProps> = ({ orders }) => {
                 <tr key={o.id} className="hover:bg-slate-50/80 transition-colors">
                   <td className="py-3">
                     <span className="font-bold text-slate-900 block font-mono">{o.orderNumber}</span>
-                    <span className="text-[11px] text-slate-500 block">Table {o.tableNumber}</span>
+                    <span className="text-[11px] text-slate-500 block">
+                      Table {o.tableNumber} • {new Date(o.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })} {new Date(o.createdAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
+                    </span>
                   </td>
                   <td className="py-3 text-slate-700 font-medium">{o.waiterName}</td>
                   <td className="py-3">

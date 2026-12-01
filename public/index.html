@@ -22,8 +22,29 @@
 </head>
 <body class="min-h-screen flex flex-col select-none">
 
-  <!-- Main App Container -->
-  <div id="app" class="flex-1 flex flex-col min-h-screen"></div>
+  <!-- Main App Container (Branded Fast N Fresh Cafe Loading Screen on boot) -->
+  <div id="app" class="flex-1 flex flex-col min-h-screen">
+    <div class="min-h-screen bg-[#0F172A] flex flex-col items-center justify-center p-6 text-center select-none">
+      <div class="w-24 h-24 rounded-3xl bg-slate-900 border-2 border-amber-500/40 shadow-2xl flex items-center justify-center mb-5 relative">
+        <img src="/icons/icon-192x192.png" alt="Fast N Fresh Cafe" class="w-20 h-20 rounded-2xl object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+        <div style="display:none" class="w-20 h-20 rounded-2xl bg-amber-500 text-slate-950 items-center justify-center text-3xl font-black">
+          <i class="fa-solid fa-utensils"></i>
+        </div>
+      </div>
+      <span class="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-[10px] font-bold uppercase tracking-widest mb-2">
+        POS & Kitchen Terminal
+      </span>
+      <h1 class="text-2xl font-black text-white tracking-tight">Fast N Fresh Cafe</h1>
+      <p class="text-xs text-slate-400 mt-1">Fresh Food & Beverages • Cloud Syncing</p>
+      <div class="mt-7 flex items-center space-x-2 text-amber-400 text-xs font-bold">
+        <i class="fa-solid fa-circle-notch fa-spin"></i>
+        <span>Loading terminal...</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Live Notification Banner (Kitchen New Order / Waiter Order Ready) -->
+  <div id="live-alert-banner" class="hidden fixed top-16 left-3 right-3 z-50 max-w-md mx-auto"></div>
 
   <!-- Modal / BottomSheet Overlay Container -->
   <div id="modal-container" class="hidden"></div>
@@ -40,10 +61,14 @@
     // --- APPLICATION STATE ---
     let currentUser = null;
     let currentView = "login"; // "login" | "pos" | "order" | "kds" | "admin"
-    let adminSubTab = "overview"; // "overview" | "menu" | "udhari" | "staff" | "settings"
+    let adminSubTab = "overview"; // "overview" | "tables" | "menu" | "udhari" | "staff" | "settings"
+    let adminPeriod = "day"; // "day" | "week" | "month" | "all" | "custom"
+    let adminSelectedDate = ""; // YYYY-MM-DD
     let currentOrderTable = null;
     let cart = [];
     let tablesData = [];
+    let sectionsData = [];
+    let adminTablesData = [];
     let categoriesData = [];
     let allDishesData = [];
     let kdsTickets = [];
@@ -51,6 +76,14 @@
     let udhariRecords = [];
     let totalUdhariAmount = 0;
     let billsHistory = [];
+    let ordersHistory = [];
+    let knownPendingItemIds = new Set();
+    let knownReadyItemIds = new Set();
+    let knownBumpedOrderIds = new Set();
+    let prevActiveItemOrderIds = new Set();
+    let notifsInitialized = false;
+    let audioCtx = null;
+    let notifCounter = 100;
     let cafeConfig = {
       name: "Fast N Fresh Cafe",
       tagline: "Fresh Food & Beverages",
@@ -81,10 +114,208 @@
         }
       }
 
-      await fetchConfig();
+      const minSplashDelay = new Promise(r => setTimeout(r, 450));
+      await Promise.all([fetchConfig(), minSplashDelay]);
+      unlockAudioSetup();
       setupRealtime();
+      startNotificationMonitor();
       renderApp();
     });
+
+    function unlockAudioSetup() {
+      const unlock = () => {
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          if (!audioCtx) audioCtx = new AC();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+        } catch(e) {}
+      };
+      document.addEventListener("pointerdown", unlock, { passive: true });
+      document.addEventListener("keydown", unlock, { passive: true });
+    }
+
+    function playNotificationSound(type) {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!audioCtx) audioCtx = new AC();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+
+        const beep = (freq, startOffset, dur) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime + startOffset);
+          gain.gain.setValueAtTime(0.25, audioCtx.currentTime + startOffset);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + startOffset + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(audioCtx.currentTime + startOffset);
+          osc.stop(audioCtx.currentTime + startOffset + dur);
+        };
+
+        if (type === "kitchen_order") {
+          beep(587.33, 0, 0.18);
+          beep(880.0, 0.2, 0.35);
+          beep(880.0, 0.6, 0.35);
+        } else {
+          beep(523.25, 0, 0.14);
+          beep(659.25, 0.16, 0.14);
+          beep(783.99, 0.32, 0.32);
+        }
+      } catch(e) {}
+    }
+
+    function showLiveAlertBanner(title, message, tone) {
+      const el = document.getElementById("live-alert-banner");
+      if (!el) return;
+      const bg = tone === "kitchen"
+        ? "bg-amber-950/95 border-amber-400 text-amber-100"
+        : "bg-emerald-950/95 border-emerald-400 text-emerald-100";
+      const icon = tone === "kitchen" ? "fa-fire-burner text-amber-400" : "fa-bell text-emerald-400";
+
+      el.innerHTML = `
+        <div class="p-3.5 rounded-2xl border-2 ${bg} shadow-2xl flex items-start justify-between space-x-3 animate-bounce">
+          <div class="flex items-start space-x-2.5 text-xs">
+            <i class="fa-solid ${icon} text-base mt-0.5 shrink-0"></i>
+            <div>
+              <div class="font-black text-white">${title}</div>
+              <div class="text-[11px] opacity-95 mt-0.5">${message}</div>
+            </div>
+          </div>
+          <button onclick="dismissLiveAlertBanner()" class="text-white/70 hover:text-white px-1 font-bold">✕</button>
+        </div>
+      `;
+      el.classList.remove("hidden");
+      clearTimeout(window.__alertBannerTimer);
+      window.__alertBannerTimer = setTimeout(dismissLiveAlertBanner, 8000);
+    }
+
+    function dismissLiveAlertBanner() {
+      const el = document.getElementById("live-alert-banner");
+      if (el) {
+        el.classList.add("hidden");
+        el.innerHTML = "";
+      }
+    }
+
+    function dispatchRoleNotification(title, message, tone) {
+      playNotificationSound(tone === "kitchen" ? "kitchen_order" : "order_ready");
+      try {
+        if (navigator.vibrate) navigator.vibrate(tone === "kitchen" ? [220, 100, 220] : [150, 80, 150, 80, 250]);
+      } catch(e) {}
+      showLiveAlertBanner(title, message, tone);
+      if (window.AndroidBridge && typeof window.AndroidBridge.notify === "function") {
+        notifCounter += 1;
+        window.AndroidBridge.notify(title, message, notifCounter);
+      }
+    }
+
+    async function checkNotificationsState() {
+      if (!currentUser) {
+        notifsInitialized = false;
+        return;
+      }
+      try {
+        const { data: activeOrders } = await supabase
+          .from("Order")
+          .select("id, orderNumber, table:RestaurantTable(tableNumber), items:OrderItem(id, status, quantity, menuItem:MenuItem(name))")
+          .eq("status", "ACTIVE");
+
+        const orders = activeOrders || [];
+        const newPendingItems = [];
+        const newReadyItems = [];
+        const newBumpedOrders = [];
+        const currentPendingIds = new Set();
+        const currentReadyIds = new Set();
+        const currentActiveItemOrderIds = new Set();
+
+        orders.forEach(o => {
+          const tableLabel = o.table?.tableNumber ? `Table ${o.table.tableNumber}` : "Takeaway";
+          const items = (o.items || []).filter(i => i.status !== "VOIDED");
+          const hasUnserved = items.some(i => ["PENDING", "PREPARING", "READY_TO_SERVE"].includes(i.status));
+          if (hasUnserved) currentActiveItemOrderIds.add(o.id);
+
+          items.forEach(it => {
+            if (it.status === "PENDING") {
+              currentPendingIds.add(it.id);
+              if (notifsInitialized && !knownPendingItemIds.has(it.id)) {
+                newPendingItems.push({ tableLabel, name: it.menuItem?.name || "Dish", qty: it.quantity });
+              }
+            } else if (it.status === "READY_TO_SERVE") {
+              currentReadyIds.add(it.id);
+              if (notifsInitialized && !knownReadyItemIds.has(it.id)) {
+                newReadyItems.push({ tableLabel, name: it.menuItem?.name || "Dish", qty: it.quantity });
+              }
+            }
+          });
+
+          if (
+            notifsInitialized &&
+            prevActiveItemOrderIds.has(o.id) &&
+            !hasUnserved &&
+            items.length > 0 &&
+            !knownBumpedOrderIds.has(o.id)
+          ) {
+            knownBumpedOrderIds.add(o.id);
+            newBumpedOrders.push({ tableLabel, orderNumber: o.orderNumber });
+          }
+        });
+
+        // Update seen sets
+        currentPendingIds.forEach(id => knownPendingItemIds.add(id));
+        currentReadyIds.forEach(id => knownReadyItemIds.add(id));
+        prevActiveItemOrderIds = currentActiveItemOrderIds;
+
+        if (!notifsInitialized) {
+          notifsInitialized = true;
+          return;
+        }
+
+        // Notify Kitchen when a Waiter/POS sends a new order or add-on request
+        const shouldNotifyKitchen = currentUser.role === "KITCHEN" || currentView === "kds";
+        if (shouldNotifyKitchen && newPendingItems.length > 0) {
+          const tables = [...new Set(newPendingItems.map(i => i.tableLabel))].join(", ");
+          const summary = newPendingItems.slice(0, 2).map(i => `${i.qty}x ${i.name}`).join(", ");
+          dispatchRoleNotification(
+            "New Order Request!",
+            `${tables}: ${summary}${newPendingItems.length > 2 ? ` +${newPendingItems.length - 2} more` : ""}`,
+            "kitchen"
+          );
+        }
+
+        // Notify Waiter when Kitchen marks item Ready or bumps ticket
+        const shouldNotifyWaiter = currentUser.role === "WAITER" || currentView === "pos" || currentView === "order";
+        if (shouldNotifyWaiter) {
+          if (newReadyItems.length > 0) {
+            const tables = [...new Set(newReadyItems.map(i => i.tableLabel))].join(", ");
+            const summary = newReadyItems.slice(0, 2).map(i => `${i.qty}x ${i.name}`).join(", ");
+            dispatchRoleNotification(
+              "Order Ready to Serve!",
+              `${tables}: ${summary} is ready in Kitchen`,
+              "waiter"
+            );
+          } else if (newBumpedOrders.length > 0) {
+            const tables = [...new Set(newBumpedOrders.map(o => o.tableLabel))].join(", ");
+            dispatchRoleNotification(
+              "Order Ready to Serve!",
+              `${tables} order completed by Kitchen`,
+              "waiter"
+            );
+          }
+        }
+      } catch(e) {
+        console.error("Notification check error:", e);
+      }
+    }
+
+    function startNotificationMonitor() {
+      checkNotificationsState();
+      setInterval(() => {
+        if (currentUser) checkNotificationsState();
+      }, 4000);
+    }
 
     async function fetchConfig() {
       try {
@@ -96,6 +327,7 @@
     function setupRealtime() {
       supabase.channel("public-all-events")
         .on("postgres_changes", { event: "*", schema: "public" }, () => {
+          checkNotificationsState();
           if (currentView === "pos") loadTables();
           else if (currentView === "kds") loadKDS();
           else if (currentView === "admin") loadAdminData();
@@ -209,9 +441,15 @@
           role: data.role
         };
         localStorage.setItem("pos_current_user", JSON.stringify(currentUser));
+        notifsInitialized = false;
+        knownPendingItemIds.clear();
+        knownReadyItemIds.clear();
+        knownBumpedOrderIds.clear();
+        prevActiveItemOrderIds.clear();
 
         currentView = currentUser.role === "KITCHEN" ? "kds" : currentUser.role === "ADMIN" ? "admin" : "pos";
         renderApp();
+        checkNotificationsState();
       } catch(err) {
         errBox.textContent = err.message || "Login failed";
         errBox.classList.remove("hidden");
@@ -225,6 +463,12 @@
       localStorage.removeItem("pos_current_user");
       currentUser = null;
       currentView = "login";
+      notifsInitialized = false;
+      knownPendingItemIds.clear();
+      knownReadyItemIds.clear();
+      knownBumpedOrderIds.clear();
+      prevActiveItemOrderIds.clear();
+      dismissLiveAlertBanner();
       renderApp();
     }
 
@@ -1381,11 +1625,12 @@
 
         <!-- Admin Sub-tab Navigation Bar -->
         <div class="bg-white border-b border-slate-200 px-3 py-2 flex space-x-1.5 overflow-x-auto text-xs font-bold">
-          <button onclick="switchAdminSubTab('overview')" class="px-3 py-1.5 rounded-lg ${adminSubTab==='overview'?'bg-amber-500 text-slate-950':'bg-slate-100 text-slate-700'}">Overview</button>
-          <button onclick="switchAdminSubTab('menu')" class="px-3 py-1.5 rounded-lg ${adminSubTab==='menu'?'bg-amber-500 text-slate-950':'bg-slate-100 text-slate-700'}">Menu Dishes</button>
-          <button onclick="switchAdminSubTab('udhari')" class="px-3 py-1.5 rounded-lg ${adminSubTab==='udhari'?'bg-amber-500 text-slate-950':'bg-slate-100 text-slate-700'}">Customer Udhari</button>
-          <button onclick="switchAdminSubTab('staff')" class="px-3 py-1.5 rounded-lg ${adminSubTab==='staff'?'bg-amber-500 text-slate-950':'bg-slate-100 text-slate-700'}">Staff Logins</button>
-          <button onclick="switchAdminSubTab('settings')" class="px-3 py-1.5 rounded-lg ${adminSubTab==='settings'?'bg-amber-500 text-slate-950':'bg-slate-100 text-slate-700'}">UPI & Cafe Info</button>
+          <button onclick="switchAdminSubTab('overview')" class="px-3 py-1.5 rounded-lg shrink-0 ${adminSubTab==='overview'?'bg-amber-500 text-slate-950':'bg-slate-100 text-slate-700'}">Overview</button>
+          <button onclick="switchAdminSubTab('tables')" class="px-3 py-1.5 rounded-lg shrink-0 ${adminSubTab==='tables'?'bg-amber-500 text-slate-950':'bg-slate-100 text-slate-700'}">Tables</button>
+          <button onclick="switchAdminSubTab('menu')" class="px-3 py-1.5 rounded-lg shrink-0 ${adminSubTab==='menu'?'bg-amber-500 text-slate-950':'bg-slate-100 text-slate-700'}">Menu Dishes</button>
+          <button onclick="switchAdminSubTab('udhari')" class="px-3 py-1.5 rounded-lg shrink-0 ${adminSubTab==='udhari'?'bg-amber-500 text-slate-950':'bg-slate-100 text-slate-700'}">Customer Udhari</button>
+          <button onclick="switchAdminSubTab('staff')" class="px-3 py-1.5 rounded-lg shrink-0 ${adminSubTab==='staff'?'bg-amber-500 text-slate-950':'bg-slate-100 text-slate-700'}">Staff Logins</button>
+          <button onclick="switchAdminSubTab('settings')" class="px-3 py-1.5 rounded-lg shrink-0 ${adminSubTab==='settings'?'bg-amber-500 text-slate-950':'bg-slate-100 text-slate-700'}">UPI & Cafe Info</button>
         </div>
 
         <main class="flex-1 p-3 sm:p-5 max-w-5xl mx-auto w-full pb-24 space-y-4">
@@ -1403,22 +1648,71 @@
       renderApp();
     }
 
+    function getAdminDateRange(period, customDate) {
+      let startDate = new Date();
+      let endDate = new Date();
+      if (period === "custom" && customDate) {
+        const [y, m, d] = customDate.split("-").map(Number);
+        startDate = new Date(y, m - 1, d, 0, 0, 0, 0);
+        endDate = new Date(y, m - 1, d, 23, 59, 59, 999);
+      } else if (period === "day") {
+        startDate.setHours(0, 0, 0, 0);
+        endDate.setHours(23, 59, 59, 999);
+      } else if (period === "week") {
+        const day = startDate.getDay();
+        const diff = startDate.getDate() - day + (day === 0 ? -6 : 1);
+        startDate.setDate(diff);
+        startDate.setHours(0, 0, 0, 0);
+        endDate.setHours(23, 59, 59, 999);
+      } else if (period === "month") {
+        startDate.setDate(1);
+        startDate.setHours(0, 0, 0, 0);
+        endDate.setHours(23, 59, 59, 999);
+      } else {
+        startDate = new Date(2000, 0, 1, 0, 0, 0, 0);
+        endDate.setHours(23, 59, 59, 999);
+      }
+      return { startDate, endDate };
+    }
+
+    function setAdminPeriod(period) {
+      adminPeriod = period;
+      adminSelectedDate = "";
+      loadAdminData();
+    }
+
+    function setAdminCustomDate(dateVal) {
+      adminSelectedDate = dateVal || "";
+      adminPeriod = adminSelectedDate ? "custom" : "day";
+      loadAdminData();
+    }
+
     async function loadAdminData() {
       try {
-        const [staffRes, dishesRes, catsRes, udhariRes, billsRes] = await Promise.all([
+        const { startDate, endDate } = getAdminDateRange(adminPeriod, adminSelectedDate);
+        const startIso = startDate.toISOString();
+        const endIso = endDate.toISOString();
+
+        const [staffRes, dishesRes, catsRes, udhariRes, billsRes, ordersRes, secRes, tabRes] = await Promise.all([
           supabase.from("User").select("*").order("createdAt"),
           supabase.from("MenuItem").select("*, category:Category(*)").order("name"),
           supabase.from("Category").select("*").order("sortOrder"),
           supabase.from("Bill").select("*, payments:Payment(*), order:Order(orderNumber)").eq("isUdhari", true).order("createdAt", { ascending: false }),
-          supabase.from("Bill").select("*, payments:Payment(*), table:RestaurantTable(tableNumber), order:Order(orderNumber, items:OrderItem(*, menuItem:MenuItem(name)))").order("createdAt", { ascending: false }).limit(20)
+          supabase.from("Bill").select("*, payments:Payment(*), table:RestaurantTable(tableNumber), order:Order(orderNumber, items:OrderItem(*, menuItem:MenuItem(name)))").gte("createdAt", startIso).lte("createdAt", endIso).order("createdAt", { ascending: false }),
+          supabase.from("Order").select("*, table:RestaurantTable(tableNumber), items:OrderItem(*, menuItem:MenuItem(name))").gte("createdAt", startIso).lte("createdAt", endIso).order("createdAt", { ascending: false }),
+          supabase.from("Section").select("*").order("sortOrder", { ascending: true }),
+          supabase.from("RestaurantTable").select("*, section:Section(*)").order("tableNumber", { ascending: true })
         ]);
 
         staffData = staffRes.data || [];
         allDishesData = dishesRes.data || [];
         categoriesData = catsRes.data || [];
         billsHistory = billsRes.data || [];
+        ordersHistory = ordersRes.data || [];
+        sectionsData = secRes.data || [];
+        adminTablesData = tabRes.data || [];
 
-        // Udhari calculation
+        // Udhari calculation (overall pending ledger)
         totalUdhariAmount = 0;
         udhariRecords = (udhariRes.data || []).map(b => {
           const totalPaid = (b.payments || []).reduce((acc, p) => acc + Number(p.amount || 0), 0);
@@ -1429,8 +1723,17 @@
 
         renderAdminSubTabContent();
       } catch(e) {
-        console.error(e);
+        console.error("loadAdminData error:", e);
       }
+    }
+
+    function formatShortDateTime(isoStr) {
+      if (!isoStr) return "-";
+      const normalized = (typeof isoStr === "string" && isoStr.includes("T") && !/[Zz]|[+-]\d{2}:?\d{2}$/.test(isoStr))
+        ? isoStr + "Z"
+        : isoStr;
+      const d = new Date(normalized);
+      return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) + " • " + d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
     }
 
     function renderAdminSubTabContent() {
@@ -1439,49 +1742,151 @@
 
       if (adminSubTab === "overview") {
         const totalSales = billsHistory.reduce((acc, b) => acc + Number(b.grandTotal || 0), 0);
+        const avgBill = billsHistory.length > 0 ? Math.round(totalSales / billsHistory.length) : 0;
+
+        let cashSum = 0, upiSum = 0, cardSum = 0;
+        billsHistory.forEach(b => {
+          (b.payments || []).forEach(p => {
+            const amt = Number(p.amount || 0);
+            if (p.paymentMode === "CASH") cashSum += amt;
+            else if (p.paymentMode === "UPI") upiSum += amt;
+            else if (p.paymentMode === "CARD") cardSum += amt;
+          });
+        });
+
+        // Top selling dishes in selected period
+        const dishMap = {};
+        ordersHistory.forEach(o => {
+          (o.items || []).forEach(i => {
+            if (i.status !== "VOIDED") {
+              const name = i.menuItem?.name || "Dish";
+              if (!dishMap[name]) dishMap[name] = { name, qty: 0, rev: 0 };
+              dishMap[name].qty += Number(i.quantity || 1);
+              dishMap[name].rev += Number(i.quantity || 1) * Number(i.unitPrice || 0);
+            }
+          });
+        });
+        const topDishes = Object.values(dishMap).sort((a, b) => b.qty - a.qty).slice(0, 5);
+
+        const periodLabels = {
+          day: "Today's Collection",
+          week: "This Week's Collection",
+          month: "This Month's Collection",
+          all: "All-Time Historical Collection",
+          custom: adminSelectedDate ? `Date: ${adminSelectedDate}` : "Custom Date"
+        };
+
         container.innerHTML = `
           <div class="space-y-4">
-            <div class="flex items-center justify-between">
-              <h3 class="text-sm font-black text-slate-900">Collection Overview</h3>
-              <button onclick="exportSalesCSV()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl shadow-xs flex items-center space-x-1.5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-black text-slate-900">Collection Overview</h3>
+                <p class="text-[11px] text-slate-500 font-medium">${periodLabels[adminPeriod]} • ${billsHistory.length} settled bills</p>
+              </div>
+              <button onclick="exportSalesCSV()" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl shadow-xs flex items-center justify-center space-x-1.5">
                 <i class="fa-solid fa-file-csv"></i>
-                <span>Export Sales CSV</span>
+                <span>Export CSV (${adminSelectedDate || adminPeriod.toUpperCase()})</span>
               </button>
             </div>
 
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div class="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs space-y-1">
-                <span class="text-[10px] font-bold text-slate-400 uppercase">Total Revenue</span>
-                <div class="text-xl font-black font-mono text-slate-900">${formatCurrency(totalSales)}</div>
+            <!-- Day / Week / Month / All-Time & Specific Date Filter -->
+            <div class="p-3 bg-white border border-slate-200 rounded-2xl shadow-xs space-y-2.5">
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${[
+                  { id: "day", label: "Today" },
+                  { id: "week", label: "Week" },
+                  { id: "month", label: "Month" },
+                  { id: "all", label: "All Time" }
+                ].map(p => `
+                  <button onclick="setAdminPeriod('${p.id}')" id="admin-period-${p.id}"
+                    class="px-3 py-2 rounded-xl text-xs font-bold transition-all min-h-[40px] ${adminPeriod === p.id ? 'bg-amber-500 text-slate-950 font-black shadow-xs' : 'bg-slate-50 text-slate-600 border border-slate-200'}">
+                    ${p.label}
+                  </button>
+                `).join("")}
               </div>
-              <div class="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs space-y-1">
-                <span class="text-[10px] font-bold text-slate-400 uppercase">Bills Settled</span>
-                <div class="text-xl font-black font-mono text-slate-900">${billsHistory.length}</div>
-              </div>
-              <div class="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs space-y-1">
-                <span class="text-[10px] font-bold text-slate-400 uppercase">Active Udhari</span>
-                <div class="text-xl font-black font-mono text-amber-700">${formatCurrency(totalUdhariAmount)}</div>
-              </div>
-              <div class="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs space-y-1">
-                <span class="text-[10px] font-bold text-slate-400 uppercase">Active Dishes</span>
-                <div class="text-xl font-black font-mono text-slate-900">${allDishesData.length}</div>
+              <div class="flex items-center space-x-2 pt-1 border-t border-slate-100">
+                <span class="text-[11px] font-bold text-slate-500 shrink-0"><i class="fa-regular fa-calendar mr-1 text-amber-500"></i>Pick Date:</span>
+                <input id="admin-date-picker" type="date" value="${adminSelectedDate}" onchange="setAdminCustomDate(this.value)"
+                  class="flex-1 bg-slate-50 border ${adminPeriod === 'custom' ? 'border-amber-500 bg-amber-50/40' : 'border-slate-200'} rounded-xl px-2.5 py-1.5 text-xs font-mono font-bold text-slate-800 min-h-[40px]">
+                ${adminSelectedDate ? `
+                  <button onclick="setAdminPeriod('day')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold min-h-[40px]">Clear</button>
+                ` : ""}
               </div>
             </div>
 
-            <!-- Recent Bills -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="p-3.5 bg-white rounded-2xl border border-slate-200 shadow-xs space-y-1">
+                <span class="text-[10px] font-bold text-slate-400 uppercase">Sales Total</span>
+                <div class="text-xl font-black font-mono text-slate-900">${formatCurrency(totalSales)}</div>
+              </div>
+              <div class="p-3.5 bg-white rounded-2xl border border-slate-200 shadow-xs space-y-1">
+                <span class="text-[10px] font-bold text-slate-400 uppercase">Bills Settled</span>
+                <div class="text-xl font-black font-mono text-slate-900">${billsHistory.length}</div>
+              </div>
+              <div class="p-3.5 bg-white rounded-2xl border border-slate-200 shadow-xs space-y-1">
+                <span class="text-[10px] font-bold text-slate-400 uppercase">Avg Ticket</span>
+                <div class="text-xl font-black font-mono text-slate-900">${formatCurrency(avgBill)}</div>
+              </div>
+              <div class="p-3.5 bg-white rounded-2xl border border-slate-200 shadow-xs space-y-1">
+                <span class="text-[10px] font-bold text-slate-400 uppercase">Pending Udhari</span>
+                <div class="text-xl font-black font-mono text-amber-700">${formatCurrency(totalUdhariAmount)}</div>
+              </div>
+            </div>
+
+            <!-- Payment Mode Split -->
+            <div class="grid grid-cols-3 gap-2 text-xs">
+              <div class="p-2.5 bg-white rounded-xl border border-slate-200 text-center">
+                <span class="text-[10px] font-bold text-slate-400 uppercase block">Cash</span>
+                <span class="font-mono font-black text-slate-900">${formatCurrency(cashSum)}</span>
+              </div>
+              <div class="p-2.5 bg-white rounded-xl border border-slate-200 text-center">
+                <span class="text-[10px] font-bold text-slate-400 uppercase block">UPI</span>
+                <span class="font-mono font-black text-emerald-700">${formatCurrency(upiSum)}</span>
+              </div>
+              <div class="p-2.5 bg-white rounded-xl border border-slate-200 text-center">
+                <span class="text-[10px] font-bold text-slate-400 uppercase block">Card</span>
+                <span class="font-mono font-black text-blue-700">${formatCurrency(cardSum)}</span>
+              </div>
+            </div>
+
+            <!-- Top Selling Dishes -->
+            <div class="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs space-y-2.5">
+              <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Top-Selling Dishes</h4>
+              ${topDishes.length === 0 ? `<p class="text-xs text-slate-400 py-3 text-center">No dish sales recorded in this period.</p>` : `
+                <div class="divide-y divide-slate-100 text-xs">
+                  ${topDishes.map((d, idx) => `
+                    <div class="py-2 flex items-center justify-between">
+                      <div class="flex items-center space-x-2">
+                        <span class="w-5 h-5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 font-bold text-[10px] flex items-center justify-center">${idx + 1}</span>
+                        <div>
+                          <span class="font-bold text-slate-900 block">${d.name}</span>
+                          <span class="text-[10px] text-slate-400">${d.qty} ordered</span>
+                        </div>
+                      </div>
+                      <span class="font-mono font-bold text-emerald-700">${formatCurrency(d.rev)}</span>
+                    </div>
+                  `).join("")}
+                </div>
+              `}
+            </div>
+
+            <!-- Settled Bills & Receipts -->
             <div class="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs space-y-3">
-              <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Recent Settled Receipts</h4>
+              <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Settled Bills (${billsHistory.length})</h4>
               <div class="divide-y divide-slate-100 text-xs">
-                ${billsHistory.slice(0, 8).map(b => `
+                ${billsHistory.length === 0 ? `<p class="text-xs text-slate-400 py-4 text-center">No bills settled in this period.</p>` : billsHistory.map(b => `
                   <div class="py-2.5 flex items-center justify-between">
                     <div>
-                      <span class="font-bold text-slate-900 font-mono">${b.billNumber}</span>
-                      <span class="text-slate-400 text-[10px] block">${new Date(b.createdAt).toLocaleTimeString()} ${b.customerName ? "• " + b.customerName : ""}</span>
+                      <div class="flex items-center space-x-1.5">
+                        <span class="font-bold text-slate-900 font-mono">${b.billNumber}</span>
+                        <span class="text-[10px] font-bold text-slate-500">• Table ${b.table?.tableNumber || "Takeaway"}</span>
+                      </div>
+                      <span class="text-slate-500 text-[10px] block">${formatShortDateTime(b.createdAt)}${b.customerName ? " • " + b.customerName : ""}</span>
                     </div>
                     <div class="flex items-center space-x-3">
                       <div class="text-right">
                         <span class="font-mono font-bold text-slate-900">${formatCurrency(b.grandTotal)}</span>
-                        <span class="text-[10px] block uppercase font-bold ${b.isUdhari ? 'text-amber-700' : 'text-emerald-700'}">${b.isUdhari ? 'UDHARI' : 'PAID'}</span>
+                        <span class="text-[10px] block uppercase font-bold ${b.isUdhari ? 'text-amber-700' : 'text-emerald-700'}">${b.isUdhari ? 'UDHARI' : (b.payments?.[0]?.paymentMode || 'PAID')}</span>
                       </div>
                       <button onclick="reprintBillById('${b.id}')" title="View / Print Receipt" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-amber-100 text-slate-700 flex items-center justify-center">
                         <i class="fa-solid fa-print text-xs"></i>
@@ -1490,6 +1895,60 @@
                   </div>
                 `).join("")}
               </div>
+            </div>
+          </div>
+        `;
+      } else if (adminSubTab === "tables") {
+        container.innerHTML = `
+          <div class="space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-black text-slate-900">Floor Tables (${adminTablesData.length})</h3>
+              <button onclick="toggleAddTableForm()" id="add-table-toggle-btn" class="px-3 py-1.5 bg-amber-500 text-slate-950 font-bold text-xs rounded-xl shadow-xs">
+                + Add Table
+              </button>
+            </div>
+
+            <div id="add-table-form" class="hidden p-4 bg-white border border-slate-200 rounded-2xl shadow-xs space-y-3 text-xs">
+              <h4 class="font-bold text-slate-900 uppercase">Add New Floor Table</h4>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input id="new-table-number" type="text" placeholder="Table Number (e.g. T5, O1)" class="p-2.5 border rounded-xl font-bold uppercase">
+                <select id="new-table-capacity" class="p-2.5 border rounded-xl font-bold">
+                  <option value="2">2 Seater</option>
+                  <option value="4" selected>4 Seater</option>
+                  <option value="6">6 Seater</option>
+                  <option value="8">8 Seater</option>
+                </select>
+                <select id="new-table-section" onchange="toggleNewSectionInput(this.value)" class="p-2.5 border rounded-xl font-bold">
+                  ${sectionsData.map(s => `<option value="${s.id}">${s.name}</option>`).join("")}
+                  <option value="__NEW__">+ Create New Section...</option>
+                </select>
+                <input id="new-section-name" type="text" placeholder="New Section Name (e.g. Outdoor Patio)" class="${sectionsData.length === 0 ? '' : 'hidden '}p-2.5 border rounded-xl">
+              </div>
+              <button onclick="saveNewTable()" class="px-4 py-2 bg-slate-900 text-white font-bold rounded-xl">
+                Save Table
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              ${adminTablesData.map(t => `
+                <div class="p-3.5 bg-white rounded-xl border border-slate-200 shadow-xs flex items-center justify-between text-xs">
+                  <div>
+                    <div class="flex items-center space-x-2">
+                      <span class="font-black text-sm text-slate-900">Table ${t.tableNumber}</span>
+                      <span class="text-[9px] font-bold uppercase px-2 py-0.5 rounded-full ${t.status === 'AVAILABLE' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${t.status}</span>
+                    </div>
+                    <span class="text-slate-500 text-[11px] block mt-0.5">${t.section?.name || "Floor"} • ${t.capacity} Seats</span>
+                  </div>
+                  <div class="flex items-center space-x-1.5">
+                    <button onclick="openEditTableModal('${t.id}')" title="Edit Table" class="p-2 rounded-lg bg-slate-100 hover:bg-amber-100 text-slate-700">
+                      <i class="fa-solid fa-pen text-xs"></i>
+                    </button>
+                    <button onclick="deleteAdminTable('${t.id}', '${t.tableNumber}')" title="Delete Table" class="p-2 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-700">
+                      <i class="fa-solid fa-trash-can text-xs"></i>
+                    </button>
+                  </div>
+                </div>
+              `).join("")}
             </div>
           </div>
         `;
@@ -1671,6 +2130,115 @@
     }
 
     // --- ADMIN ACTION HANDLERS ---
+    function toggleAddTableForm() {
+      const f = document.getElementById("add-table-form");
+      if (f) f.classList.toggle("hidden");
+    }
+
+    function toggleNewSectionInput(val) {
+      const inp = document.getElementById("new-section-name");
+      if (inp) inp.classList.toggle("hidden", val !== "__NEW__");
+    }
+
+    async function saveNewTable() {
+      const num = (document.getElementById("new-table-number")?.value || "").trim().toUpperCase();
+      const cap = parseInt(document.getElementById("new-table-capacity")?.value || "4", 10);
+      let sectionId = document.getElementById("new-table-section")?.value || "";
+      const newSecName = (document.getElementById("new-section-name")?.value || "").trim();
+
+      if (!num) return alert("Table number is required (e.g. T5)");
+
+      if (sectionId === "__NEW__" || !sectionId) {
+        if (!newSecName) return alert("Enter a section name");
+        const newSecId = generateCuid();
+        const { error: secErr } = await supabase.from("Section").insert({
+          id: newSecId,
+          name: newSecName,
+          sortOrder: sectionsData.length + 1,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        });
+        if (secErr) return alert("Failed to create section: " + secErr.message);
+        sectionId = newSecId;
+      }
+
+      const { error } = await supabase.from("RestaurantTable").insert({
+        id: generateCuid(),
+        tableNumber: num,
+        sectionId,
+        capacity: cap,
+        status: "AVAILABLE",
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      });
+
+      if (error) return alert("Failed to add table: " + error.message);
+      toggleAddTableForm();
+      loadAdminData();
+    }
+
+    function openEditTableModal(tableId) {
+      const t = adminTablesData.find(x => x.id === tableId);
+      if (!t) return;
+      const modal = document.getElementById("modal-container");
+      modal.innerHTML = `
+        <div class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div class="bg-white w-full max-w-sm rounded-t-3xl sm:rounded-3xl p-5 space-y-3 shadow-2xl text-xs">
+            <div class="flex justify-between items-center pb-2 border-b">
+              <h3 class="font-bold text-slate-900">Edit Table ${t.tableNumber}</h3>
+              <button onclick="closeModal()">✕</button>
+            </div>
+            <div>
+              <label class="block font-bold mb-1">Table Number</label>
+              <input id="edit-table-number" type="text" value="${t.tableNumber}" class="w-full p-2.5 border rounded-xl font-bold uppercase">
+            </div>
+            <div>
+              <label class="block font-bold mb-1">Section</label>
+              <select id="edit-table-section" class="w-full p-2.5 border rounded-xl font-bold">
+                ${sectionsData.map(s => `<option value="${s.id}" ${s.id === t.sectionId ? "selected" : ""}>${s.name}</option>`).join("")}
+              </select>
+            </div>
+            <div>
+              <label class="block font-bold mb-1">Capacity</label>
+              <select id="edit-table-capacity" class="w-full p-2.5 border rounded-xl font-bold">
+                ${[2, 4, 6, 8, 10].map(c => `<option value="${c}" ${Number(t.capacity) === c ? "selected" : ""}>${c} Seater</option>`).join("")}
+              </select>
+            </div>
+            <button onclick="saveEditedTable('${t.id}')" class="w-full py-2.5 bg-amber-500 text-slate-950 font-bold rounded-xl">
+              Save Table Changes
+            </button>
+          </div>
+        </div>
+      `;
+      modal.classList.remove("hidden");
+    }
+
+    async function saveEditedTable(tableId) {
+      const num = (document.getElementById("edit-table-number")?.value || "").trim().toUpperCase();
+      const sectionId = document.getElementById("edit-table-section")?.value || "";
+      const cap = parseInt(document.getElementById("edit-table-capacity")?.value || "4", 10);
+
+      if (!num || !sectionId) return alert("Table number and section are required");
+
+      const { error } = await supabase.from("RestaurantTable").update({
+        tableNumber: num,
+        sectionId,
+        capacity: cap,
+        updatedAt: new Date().toISOString()
+      }).eq("id", tableId);
+
+      if (error) return alert("Failed to update table: " + error.message);
+      closeModal();
+      loadAdminData();
+    }
+
+    async function deleteAdminTable(tableId, tableNum) {
+      if (!confirm(`Delete Table "${tableNum}"?`)) return;
+      const { error } = await supabase.from("RestaurantTable").delete().eq("id", tableId);
+      if (error) return alert("Cannot delete table: " + error.message);
+      loadAdminData();
+    }
+
     function toggleAddDishForm() {
       const f = document.getElementById("add-dish-form");
       if (f) f.classList.toggle("hidden");
@@ -1707,7 +2275,8 @@
 
     async function deleteDish(id, name) {
       if (!confirm(`Delete dish "${name}" from menu?`)) return;
-      await supabase.from("MenuItem").delete().eq("id", id);
+      const { error } = await supabase.from("MenuItem").delete().eq("id", id);
+      if (error) return alert("Cannot delete dish (likely used in past orders). Use 86'd to hide it from the menu.");
       loadAdminData();
     }
 
@@ -1869,13 +2438,16 @@
     }
 
     function exportSalesCSV() {
-      let csv = "Bill Number,Date,Customer,Total Amount,Payment Mode,Status\n";
+      let csv = "Bill Number,Date & Time,Table,Customer,Total Amount,Payment Mode,Status\n";
       billsHistory.forEach(b => {
         const mode = b.payments?.[0]?.paymentMode || (b.isUdhari ? "UDHARI" : "CASH");
-        csv += `"${b.billNumber}","${new Date(b.createdAt).toLocaleDateString()}","${b.customerName || 'Walk-in'}",${b.grandTotal},"${mode}","${b.paymentStatus}"\n`;
+        const dt = formatShortDateTime(b.createdAt).replace(" • ", " ");
+        const tbl = b.table?.tableNumber || "Takeaway";
+        csv += `"${b.billNumber}","${dt}","${tbl}","${b.customerName || 'Walk-in'}",${b.grandTotal},"${mode}","${b.paymentStatus}"\n`;
       });
 
-      const fileName = `FastNFresh_Sales_${new Date().toISOString().slice(0, 10)}.csv`;
+      const periodTag = adminSelectedDate ? adminSelectedDate : adminPeriod.toUpperCase();
+      const fileName = `FastNFresh_Sales_${periodTag}.csv`;
       if (window.AndroidBridge && typeof window.AndroidBridge.shareCsv === "function") {
         const ok = window.AndroidBridge.shareCsv(csv, fileName);
         if (ok) return;

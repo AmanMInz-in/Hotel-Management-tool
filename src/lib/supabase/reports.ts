@@ -30,7 +30,7 @@ export async function getSalesReportDirect(
     startDate = new Date(2000, 0, 1);
   }
 
-  const [billsRes, ordersRes, udhariData] = await Promise.all([
+  const [billsRes, ordersRes, udhariData, usersRes] = await Promise.all([
     supabase
       .from("Bill")
       .select("*, payments:Payment(*), order:Order(orderNumber), table:RestaurantTable(tableNumber)")
@@ -44,10 +44,14 @@ export async function getSalesReportDirect(
       .lte("createdAt", endDate.toISOString())
       .order("createdAt", { ascending: false }),
     getUdhariRecords(),
+    supabase.from("User").select("id, name"),
   ]);
 
   const bills = billsRes.data || [];
   const orders = ordersRes.data || [];
+  const usersMap = new Map<string, string>(
+    ((usersRes.data || []) as any[]).map((u) => [u.id, u.name])
+  );
 
   const totalSales = bills.reduce((acc, b) => acc + Number(b.grandTotal || 0), 0);
   const totalBills = bills.length;
@@ -107,15 +111,30 @@ export async function getSalesReportDirect(
       paymentMode: b.payments?.[0]?.paymentMode || (b.isUdhari ? "UDHARI" : "CASH"),
     })),
     topDishes,
-    recentOrders: orders.slice(0, 10).map((o: any) => ({
-      id: o.id,
-      orderNumber: o.orderNumber,
-      tableNumber: o.table?.tableNumber || "Takeaway",
-      itemCount: (o.items || []).length,
-      grandTotal: Number(o.grandTotal),
-      status: o.status,
-      createdAt: o.createdAt,
-    })),
+    recentOrders: orders.map((o: any) => {
+      const linkedBill = bills.find((b: any) => b.orderId === o.id);
+      const activeItems = (o.items || []).filter((i: any) => i.status !== "VOIDED");
+      const itemsSummary = activeItems
+        .map((i: any) => `${i.quantity}x ${i.menuItem?.name || "Dish"}`)
+        .join(", ");
+      return {
+        id: o.id,
+        orderNumber: o.orderNumber,
+        tableNumber: o.table?.tableNumber || "Takeaway",
+        waiterName: usersMap.get(o.waiterId) || "Staff",
+        customerName: linkedBill?.customerName || o.customerName || null,
+        customerPhone: linkedBill?.customerPhone || o.customerPhone || null,
+        isUdhari: Boolean(linkedBill?.isUdhari),
+        paymentMode:
+          linkedBill?.payments?.[0]?.paymentMode ||
+          (linkedBill?.isUdhari ? "UDHARI" : o.status === "COMPLETED" ? "CASH" : "-"),
+        itemsSummary: itemsSummary || "No items",
+        itemCount: activeItems.length,
+        grandTotal: Number(linkedBill?.grandTotal || o.grandTotal || o.subtotal || 0),
+        status: o.status,
+        createdAt: o.createdAt,
+      };
+    }),
     voidLogs: [],
     udhariRecords: udhariData.records,
     totalUdhari: udhariData.totalUdhari,

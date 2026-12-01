@@ -6,7 +6,7 @@ import { KDSTicketCard } from "@/components/kds/KDSTicketCard";
 import { VoidAuthModal } from "@/components/pos/VoidAuthModal";
 import { MobileAppBar } from "@/components/shared/MobileAppBar";
 import { MobileBottomNav } from "@/components/shared/MobileBottomNav";
-import { ChefHat, Volume2, VolumeX } from "lucide-react";
+import { ChefHat, Volume2, VolumeX, BellRing, X } from "lucide-react";
 import { playAlertSound } from "@/components/shared/AudioAlerts";
 import { useSupabaseRealtime } from "@/hooks/useSupabaseRealtime";
 import { getKDSTickets, updateItemStatus, bumpKDSTicket, voidOrderItem } from "@/lib/supabase/kds";
@@ -15,6 +15,7 @@ export default function KDSPage() {
   const [tickets, setTickets] = useState<OrderDTO[]>([]);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [voidTarget, setVoidTarget] = useState<OrderItemDTO | null>(null);
+  const [newOrderNotice, setNewOrderNotice] = useState<string | null>(null);
 
   const loadTickets = useCallback(async () => {
     try {
@@ -33,6 +34,7 @@ export default function KDSPage() {
   useSupabaseRealtime(["Order", "OrderItem"], (payload) => {
     if (payload?.eventType === "INSERT") {
       if (soundEnabled) playAlertSound("new_order");
+      setNewOrderNotice("New order request received from Waiter!");
     }
     loadTickets();
   });
@@ -74,7 +76,18 @@ export default function KDSPage() {
         }
       />
 
-      <main className="flex-1 p-3 sm:p-5 max-w-5xl mx-auto w-full">
+      <main className="flex-1 p-3 sm:p-5 max-w-5xl mx-auto w-full space-y-3">
+        {newOrderNotice && (
+          <div className="flex items-center justify-between px-3.5 py-2.5 bg-amber-950/90 border border-amber-400 rounded-xl text-amber-200 text-xs font-bold shadow-lg animate-bounce">
+            <div className="flex items-center space-x-2">
+              <BellRing className="w-4 h-4 text-amber-400 shrink-0" strokeWidth={2} />
+              <span>{newOrderNotice}</span>
+            </div>
+            <button onClick={() => setNewOrderNotice(null)} className="p-1 text-amber-300 hover:text-white">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
         {tickets.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-80 text-slate-500 space-y-3">
             <div className="w-16 h-16 rounded-2xl bg-white border border-slate-200 flex items-center justify-center text-slate-400 shadow-sm">

@@ -6,7 +6,6 @@ import { formatCurrency } from "@/lib/utils";
 import { TopSellingDishesCard } from "@/components/admin/TopSellingDishesCard";
 import { RecentSettledBillsCard } from "@/components/admin/RecentSettledBillsCard";
 import { VoidAuditLogCard } from "@/components/admin/VoidAuditLogCard";
-import { AllOrdersCard } from "@/components/admin/AllOrdersCard";
 import { UdhariLedgerCard } from "@/components/admin/UdhariLedgerCard";
 import { RestaurantSettingsCard } from "@/components/admin/RestaurantSettingsCard";
 import { CollectionPeriodFilter, CollectionPeriod } from "@/components/admin/CollectionPeriodFilter";
@@ -139,7 +138,6 @@ export default function AdminReportsPage() {
         <RecentSettledBillsCard bills={data?.recentBills || []} />
       </div>
 
-      <AllOrdersCard orders={data?.recentOrders || []} />
       <VoidAuditLogCard voids={data?.voidLogs || []} />
     </div>
   );

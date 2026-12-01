@@ -32,7 +32,7 @@ export const RecentSettledBillsCard: React.FC<RecentSettledBillsCardProps> = ({ 
               <div>
                 <span className="font-bold text-slate-800 block tabular-nums">#{b.billNumber}</span>
                 <span className="text-xs text-slate-500">
-                  Table {b.tableNumber} • {new Date(b.createdAt).toLocaleTimeString()}
+                  Table {b.tableNumber} • {new Date(b.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })} {new Date(b.createdAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
                 </span>
               </div>
               <div className="text-right">

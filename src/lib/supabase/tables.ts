@@ -99,6 +99,23 @@ export async function createRestaurantTable(data: {
   if (error) throw new Error(error.message);
 }
 
+export async function updateRestaurantTable(
+  tableId: string,
+  data: { tableNumber: string; sectionId: string; capacity: number }
+): Promise<void> {
+  const { error } = await supabase
+    .from("RestaurantTable")
+    .update({
+      tableNumber: data.tableNumber.trim().toUpperCase(),
+      sectionId: data.sectionId,
+      capacity: data.capacity,
+      updatedAt: new Date().toISOString(),
+    })
+    .eq("id", tableId);
+
+  if (error) throw new Error(error.message);
+}
+
 export async function deleteRestaurantTable(tableId: string): Promise<void> {
   const { error } = await supabase.from("RestaurantTable").delete().eq("id", tableId);
   if (error) throw new Error(error.message);
