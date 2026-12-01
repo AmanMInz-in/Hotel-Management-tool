@@ -11,22 +11,10 @@ export async function getTablesWithSections(): Promise<{
   sections: SectionDTO[];
   tables: RestaurantTableDTO[];
 }> {
-  const [secRes, tabRes] = await Promise.all([
+  const [secRes, tabRes, ordRes] = await Promise.all([
     supabase.from("Section").select("*").order("sortOrder", { ascending: true }),
-    supabase
-      .from("RestaurantTable")
-      .select(`
-        *,
-        section:Section(*),
-        activeOrder:Order!RestaurantTable_activeOrderId_fkey(
-          *,
-          items:OrderItem(
-            *,
-            menuItem:MenuItem(*)
-          )
-        )
-      `)
-      .order("tableNumber", { ascending: true }),
+    supabase.from("RestaurantTable").select("*, section:Section(*)").order("tableNumber", { ascending: true }),
+    supabase.from("Order").select("*, items:OrderItem(*, menuItem:MenuItem(*))").eq("status", "ACTIVE"),
   ]);
 
   if (secRes.error) throw new Error(secRes.error.message);
@@ -38,25 +26,29 @@ export async function getTablesWithSections(): Promise<{
     sortOrder: s.sortOrder,
   }));
 
+  const activeOrders = ordRes.data || [];
+
   const tables: RestaurantTableDTO[] = (tabRes.data || []).map((t: any) => {
+    const rawOrder = activeOrders.find((o: any) => o.tableId === t.id);
     let activeOrder = null;
-    if (t.activeOrder) {
+
+    if (rawOrder) {
       activeOrder = {
-        id: t.activeOrder.id,
-        orderNumber: t.activeOrder.orderNumber,
-        tableId: t.activeOrder.tableId,
-        waiterId: t.activeOrder.waiterId,
-        status: t.activeOrder.status,
-        orderType: t.activeOrder.orderType,
-        customerName: t.activeOrder.customerName,
-        customerPhone: t.activeOrder.customerPhone,
-        subtotal: Number(t.activeOrder.subtotal || 0),
-        taxTotal: Number(t.activeOrder.taxTotal || 0),
-        discountTotal: Number(t.activeOrder.discountTotal || 0),
-        grandTotal: Number(t.activeOrder.grandTotal || 0),
-        notes: t.activeOrder.notes,
-        createdAt: t.activeOrder.createdAt,
-        items: (t.activeOrder.items || []).map((i: any) => ({
+        id: rawOrder.id,
+        orderNumber: rawOrder.orderNumber,
+        tableId: rawOrder.tableId,
+        waiterId: rawOrder.waiterId,
+        status: rawOrder.status,
+        orderType: rawOrder.orderType,
+        customerName: rawOrder.customerName,
+        customerPhone: rawOrder.customerPhone,
+        subtotal: Number(rawOrder.subtotal || 0),
+        taxTotal: Number(rawOrder.taxTotal || 0),
+        discountTotal: Number(rawOrder.discountTotal || 0),
+        grandTotal: Number(rawOrder.grandTotal || 0),
+        notes: rawOrder.notes,
+        createdAt: rawOrder.createdAt,
+        items: (rawOrder.items || []).map((i: any) => ({
           id: i.id,
           orderId: i.orderId,
           menuItemId: i.menuItemId,
@@ -78,7 +70,7 @@ export async function getTablesWithSections(): Promise<{
       sectionName: t.section?.name,
       capacity: t.capacity,
       status: t.status,
-      activeOrderId: t.activeOrderId,
+      activeOrderId: t.activeOrderId || (activeOrder ? activeOrder.id : null),
       mergedIntoTableId: t.mergedIntoTableId,
       posX: t.posX || 0,
       posY: t.posY || 0,
@@ -128,22 +120,23 @@ export async function transferTable(
   fromTableId: string,
   toTableId: string
 ): Promise<void> {
-  const { data: source, error: sErr } = await supabase
-    .from("RestaurantTable")
-    .select("activeOrderId")
-    .eq("id", fromTableId)
+  const { data: order } = await supabase
+    .from("Order")
+    .select("id")
+    .eq("tableId", fromTableId)
+    .eq("status", "ACTIVE")
     .single();
 
-  if (sErr || !source?.activeOrderId) throw new Error("Source table has no active order");
+  if (!order) throw new Error("Source table has no active order");
 
   await supabase
     .from("Order")
     .update({ tableId: toTableId, updatedAt: new Date().toISOString() })
-    .eq("id", source.activeOrderId);
+    .eq("id", order.id);
 
   await supabase
     .from("RestaurantTable")
-    .update({ status: "OCCUPIED", activeOrderId: source.activeOrderId, updatedAt: new Date().toISOString() })
+    .update({ status: "OCCUPIED", activeOrderId: order.id, updatedAt: new Date().toISOString() })
     .eq("id", toTableId);
 
   await supabase

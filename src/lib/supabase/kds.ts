@@ -17,35 +17,41 @@ export async function getKDSTickets(): Promise<OrderDTO[]> {
 
   if (error) throw new Error(error.message);
 
-  return (data || []).map((o: any) => ({
-    id: o.id,
-    orderNumber: o.orderNumber,
-    tableId: o.tableId,
-    tableNumber: o.table?.tableNumber || "Takeaway",
-    waiterId: o.waiterId,
-    status: o.status,
-    orderType: o.orderType,
-    customerName: o.customerName,
-    customerPhone: o.customerPhone,
-    subtotal: Number(o.subtotal || 0),
-    taxTotal: Number(o.taxTotal || 0),
-    discountTotal: Number(o.discountTotal || 0),
-    grandTotal: Number(o.grandTotal || 0),
-    notes: o.notes,
-    createdAt: o.createdAt,
-    items: (o.items || []).map((i: any) => ({
-      id: i.id,
-      orderId: i.orderId,
-      menuItemId: i.menuItemId,
-      menuItemName: i.menuItem?.name || "Item",
-      quantity: i.quantity,
-      unitPrice: Number(i.unitPrice),
-      roundNumber: i.roundNumber,
-      isAddon: Boolean(i.isAddon),
-      status: i.status,
-      notes: i.notes,
-    })),
-  }));
+  return (data || [])
+    .filter((o: any) =>
+      (o.items || []).some((i: any) =>
+        ["PENDING", "PREPARING", "READY_TO_SERVE"].includes(i.status)
+      )
+    )
+    .map((o: any) => ({
+      id: o.id,
+      orderNumber: o.orderNumber,
+      tableId: o.tableId,
+      tableNumber: o.table?.tableNumber || "Takeaway",
+      waiterId: o.waiterId,
+      status: o.status,
+      orderType: o.orderType,
+      customerName: o.customerName,
+      customerPhone: o.customerPhone,
+      subtotal: Number(o.subtotal || 0),
+      taxTotal: Number(o.taxTotal || 0),
+      discountTotal: Number(o.discountTotal || 0),
+      grandTotal: Number(o.grandTotal || 0),
+      notes: o.notes,
+      createdAt: o.createdAt,
+      items: (o.items || []).map((i: any) => ({
+        id: i.id,
+        orderId: i.orderId,
+        menuItemId: i.menuItemId,
+        menuItemName: i.menuItem?.name || "Item",
+        quantity: i.quantity,
+        unitPrice: Number(i.unitPrice),
+        roundNumber: i.roundNumber,
+        isAddon: Boolean(i.isAddon),
+        status: i.status,
+        notes: i.notes,
+      })),
+    }));
 }
 
 export async function updateItemStatus(
@@ -61,11 +67,13 @@ export async function updateItemStatus(
 }
 
 export async function bumpKDSTicket(orderId: string): Promise<void> {
-  await supabase
+  const { error } = await supabase
     .from("OrderItem")
     .update({ status: "SERVED", updatedAt: new Date().toISOString() })
     .eq("orderId", orderId)
     .neq("status", "VOIDED");
+
+  if (error) throw new Error(error.message);
 }
 
 export async function voidOrderItem(
